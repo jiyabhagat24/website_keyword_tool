@@ -10,6 +10,7 @@ import {
 } from "../keyword-report";
 import type { StrategicRead } from "./analysis-workflow";
 import { REGIONS, regionOf, type Region } from "./regions";
+import ClusterPanel from "./ClusterPanel";
 import "./dashboard.css";
 
 type Report = ReturnType<typeof reportBuild>;
@@ -941,6 +942,13 @@ export default function ReportDashboard({
           )}
         </div>
       )}
+
+      <ClusterPanel
+        key={loc.name}
+        place={loc.name}
+        rows={rows}
+        hasBrands={hasBrands}
+      />
 
       <div className="panel summary">
         <div className="phead">
