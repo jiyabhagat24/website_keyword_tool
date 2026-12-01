@@ -7,6 +7,7 @@ import {
   languageTag,
   regionTag,
 } from "../src/clusters.ts";
+import { placeSpread, spreadText } from "../src/regions.ts";
 
 const cases = {
   "Core category (Generic)": ["air fryer", "airfryer", "air fryer machine"],
@@ -88,4 +89,18 @@ const sheet = clusterSheet(
 );
 assert.equal(sheet.length, 2);
 assert.deepEqual([sheet[1][1], sheet[1][8]], [500, "India"]);
+const at = (name, ...words) => ({
+  name,
+  keywords: words.map((keyword) => ({ keyword })),
+});
+const spread = placeSpread([
+  at("India", "serum"),
+  at("Kerala", "serum"),
+  at("Karnataka"),
+  at("Punjab", "serum"),
+]);
+assert.deepEqual(spread("serum").names, ["Kerala", "Punjab"]);
+// North, East, West, South, Central, North-East; "" means no such places in the sheet.
+assert.deepEqual(spread("serum").percents, [100, "", "", 50, "", ""]);
+assert.equal(spreadText(spread("serum").percents), "North 100%, South 50%");
 console.log("clusters ok");

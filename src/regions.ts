@@ -90,3 +90,55 @@ const clean = (name: string) =>
 export function regionOf(name: string): Region | null {
   return LOOKUP.get(clean(name)) ?? null;
 }
+
+export const SPREAD_HEADER = [
+  "Places searched",
+  "Places",
+  ...REGIONS.map((region) => region + " %"),
+];
+
+/**
+ * Where each keyword is searched. A region's percentage is the share of that
+ * region's places in the sheet that have the keyword. Volumes are never added.
+ */
+export function placeSpread(
+  places: { name: string; keywords: Iterable<{ keyword: string }> }[],
+) {
+  const total = new Map<Region, number>();
+  const seen = new Map<string, string[]>();
+  for (const place of places) {
+    const region = regionOf(place.name);
+    // India and unknown tab names belong to no region.
+    if (!region) continue;
+    total.set(region, (total.get(region) ?? 0) + 1);
+    for (const { keyword } of place.keywords)
+      seen.set(keyword, [...(seen.get(keyword) ?? []), place.name]);
+  }
+  return (keyword: string) => {
+    const names = seen.get(keyword) ?? [];
+    const percents = REGIONS.map((region) => {
+      const all = total.get(region);
+      if (!all) return "";
+      const hit = names.filter((name) => regionOf(name) === region).length;
+      return Math.round((hit / all) * 100);
+    });
+    return { names, percents };
+  };
+}
+
+export function spreadCells(
+  spread: ReturnType<typeof placeSpread>,
+  keyword: string,
+) {
+  const { names, percents } = spread(keyword);
+  return [names.length, names.join(", "), ...percents];
+}
+
+/** Short text such as "South 57%, West 40%", highest first. */
+export function spreadText(percents: (number | "")[]) {
+  return REGIONS.map((region, i) => [region, Number(percents[i])] as const)
+    .filter(([, percent]) => percent > 0)
+    .sort((a, b) => b[1] - a[1])
+    .map(([region, percent]) => `${region} ${percent}%`)
+    .join(", ");
+}

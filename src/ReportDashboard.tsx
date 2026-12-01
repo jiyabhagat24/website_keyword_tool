@@ -9,7 +9,7 @@ import {
   reportTrendMovers,
 } from "../keyword-report";
 import type { StrategicRead } from "./analysis-workflow";
-import { REGIONS, regionOf, type Region } from "./regions";
+import { placeSpread, REGIONS, regionOf, type Region } from "./regions";
 import ClusterPanel from "./ClusterPanel";
 import "./dashboard.css";
 
@@ -592,6 +592,16 @@ export default function ReportDashboard({
     ],
     [report],
   );
+  const spread = useMemo(
+    () =>
+      placeSpread(
+        report.locations.map((l) => ({
+          name: l.name,
+          keywords: [...l.keywords.values()] as unknown as Row[],
+        })),
+      ),
+    [report],
+  );
   const lines: { tag: string; text: ReactNode }[] = [];
   if (sorted[0]) {
     const [a, b] = sorted;
@@ -961,6 +971,7 @@ export default function ReportDashboard({
         place={loc.name}
         rows={rows}
         knownBrands={knownBrands}
+        spread={spread}
       />
 
       <div className="panel summary">

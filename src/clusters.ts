@@ -169,7 +169,7 @@ export const SHEET_HEADER = [
   "Cluster",
   "Brand tag",
   "Brand side",
-  "Region tag",
+  "Place in keyword",
   "Language",
 ];
 
@@ -195,6 +195,10 @@ export function clusterSheet(
   places: { name: string; keywords: Iterable<KeywordRow> }[],
   clientText: string,
   listedBrands: string[] = [],
+  extra: { header: string[]; cells: (keyword: string) => unknown[] } = {
+    header: [],
+    cells: () => [],
+  },
 ) {
   const best = new Map<string, { row: KeywordRow; place: string }>();
   const known = new Set(listedBrands);
@@ -210,9 +214,13 @@ export function clusterSheet(
     }
   const tag = brandTagger([...known], clientText);
   return [
-    [...SHEET_HEADER, "Numbers from"],
+    [...SHEET_HEADER, "Numbers from", ...extra.header],
     ...[...best.values()]
       .sort((a, b) => b.row.volume - a.row.volume)
-      .map(({ row, place }) => [...sheetRow(row, tag), place]),
+      .map(({ row, place }) => [
+        ...sheetRow(row, tag),
+        place,
+        ...extra.cells(row.keyword),
+      ]),
   ];
 }
