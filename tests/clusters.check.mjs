@@ -8,6 +8,8 @@ import {
   matchesTags,
   regionTag,
 } from "../src/clusters.ts";
+import { reportBuild } from "../keyword-report.js";
+import { LOCATIONS } from "../src/config.ts";
 import { placeSpread, spreadText } from "../src/regions.ts";
 
 const cases = {
@@ -56,7 +58,7 @@ const cases = {
 for (const [cluster, keywords] of Object.entries(cases))
   for (const keyword of keywords)
     assert.equal(clusterOf(keyword), cluster, keyword);
-assert.equal(regionTag("philips air fryer price in india"), "india");
+assert.equal(regionTag("philips air fryer price in india"), "India");
 assert.equal(regionTag("air fryer"), "");
 assert.equal(languageTag("एयर फ्रायर"), "Devanagari script");
 assert.equal(
@@ -111,15 +113,50 @@ for (const [keyword, cluster] of [
 ])
   assert.equal(clusterOf(keyword), cluster, keyword);
 assert.equal(languageTag("air fryer ke fayde"), "Hindi (English letters)");
-// Found missing on the real sheet.
-for (const [keyword, place] of [
-  ["pharma company in taloja", "taloja"],
-  ["pharma stockist ujjain", "ujjain"],
-  ["pharma companies in the us", "us"],
-  ["navi mumbai pharma", "navi mumbai"],
+// Only the master template's place tabs are tagged, under the tab's name.
+for (const place of LOCATIONS)
+  assert.equal(regionTag(`salon in ${place.toLowerCase()}`), place, place);
+for (const [keyword, tag] of [
+  ["dermatologist in bangalore", "Bengaluru"],
+  ["navi mumbai pharma", "MMR"],
+  ["pharma companies in delhi ncr", "Delhi NCR"],
+  ["goa to pune", "Goa, PMR"],
+  ["pharma company in taloja", ""],
+  ["us pharma companies", ""],
 ])
-  assert.equal(regionTag(keyword), place, keyword);
-assert.equal(regionTag("lakme about us"), "");
+  assert.equal(regionTag(keyword), tag, keyword);
+for (const [keyword, cluster] of [
+  ["clean beauty companies", "Core category (Generic)"],
+  ["facial clean up near me", "Where to buy"],
+  ["how to clean air fryer", "How to use and after purchase"],
+  ["safety razor", "Core category (Generic)"],
+  ["order of night skin care routine", "Core category (Generic)"],
+  ["skin care routine order", "Core category (Generic)"],
+  ["order sunscreen", "Where to buy"],
+])
+  assert.equal(clusterOf(keyword), cluster, keyword);
+// Most keywords flat, a few moving: the month index must still move.
+const month = (keyword, last) => `${keyword},100,10,100,${last}`;
+const trend = reportBuild(
+  [
+    {
+      name: "India.csv",
+      text: [
+        "Keyword,search volume,competition index,December 2025,January 2026",
+        month("a", 100),
+        month("b", 100),
+        month("c", 200),
+      ].join("\n"),
+    },
+    {
+      name: "Keyword input.csv",
+      text: "Keyword,Website\na,https://www.example.com",
+    },
+  ],
+  "",
+);
+assert.equal(Math.round(trend.locations[0].seasonality[1].index), 126);
+assert.deepEqual(trend.websiteHosts, ["example.com"]);
 for (const [keyword, cluster] of [
   ["lakme red lipstick", "Spec and variant"],
   ["lipstick shades", "Spec and variant"],
@@ -130,7 +167,7 @@ for (const [keyword, cluster] of [
 const tags = {
   brands: "Lakme, Jovees",
   side: "Client, Competitor",
-  region: "mumbai",
+  region: "MMR",
   language: "English",
 };
 const all = { brand: "", region: "", language: "" };
@@ -138,7 +175,7 @@ assert.ok(matchesTags(tags, all));
 for (const brand of ["any", "Client", "Competitor"])
   assert.ok(matchesTags(tags, { ...all, brand }), brand);
 assert.ok(!matchesTags(tags, { ...all, brand: "none" }));
-assert.ok(matchesTags(tags, { ...all, region: "mumbai" }));
+assert.ok(matchesTags(tags, { ...all, region: "MMR" }));
 assert.ok(!matchesTags(tags, { ...all, region: "none" }));
 assert.ok(!matchesTags(tags, { ...all, language: "Tamil script" }));
 console.log("clusters ok");
