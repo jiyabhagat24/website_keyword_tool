@@ -5,6 +5,7 @@ import {
   clusterOf,
   clusterSheet,
   languageTag,
+  matchesTags,
   regionTag,
 } from "../src/clusters.ts";
 import { placeSpread, spreadText } from "../src/regions.ts";
@@ -126,4 +127,18 @@ for (const [keyword, cluster] of [
   ["pharma distributors", "Where to buy"],
 ])
   assert.equal(clusterOf(keyword), cluster, keyword);
+const tags = {
+  brands: "Lakme, Jovees",
+  side: "Client, Competitor",
+  region: "mumbai",
+  language: "English",
+};
+const all = { brand: "", region: "", language: "" };
+assert.ok(matchesTags(tags, all));
+for (const brand of ["any", "Client", "Competitor"])
+  assert.ok(matchesTags(tags, { ...all, brand }), brand);
+assert.ok(!matchesTags(tags, { ...all, brand: "none" }));
+assert.ok(matchesTags(tags, { ...all, region: "mumbai" }));
+assert.ok(!matchesTags(tags, { ...all, region: "none" }));
+assert.ok(!matchesTags(tags, { ...all, language: "Tamil script" }));
 console.log("clusters ok");

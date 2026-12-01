@@ -4,11 +4,15 @@ import {
   brandTagger,
   CLUSTERS,
   clusterOf,
+  languageTag,
   loadClientBrands,
+  matchesTags,
+  regionTag,
   SHEET_HEADER,
   sheetRow,
   storeClientBrands,
   type KeywordRow,
+  type TagFilter,
 } from "./clusters";
 import {
   SPREAD_HEADER,
@@ -34,18 +38,58 @@ export default function ClusterPanel({
     [knownBrands, client],
   );
   const [open, setOpen] = useState("");
+  const [filter, setFilter] = useState<TagFilter>({
+    brand: "",
+    region: "",
+    language: "",
+  });
   const sorted = useMemo(
     () =>
       rows
-        .map((row) => ({ ...row, cluster: clusterOf(row.keyword) }))
+        .map((row) => ({
+          ...row,
+          cluster: clusterOf(row.keyword),
+          region: regionTag(row.keyword),
+          language: languageTag(row.keyword),
+        }))
         .sort((a, b) => b.volume - a.volume),
     [rows],
   );
-  const noBrand = sorted.filter(
-    (row) => !tag(row.keyword, row.brandName).brands,
-  ).length;
-  const percent = (part: number) =>
-    sorted.length ? Math.round((part / sorted.length) * 100) + "%" : "0%";
+  const tagged = useMemo(
+    () => sorted.map((row) => ({ ...row, ...tag(row.keyword, row.brandName) })),
+    [sorted, tag],
+  );
+  const regions = useMemo(
+    () =>
+      [...new Set(sorted.flatMap((row) => row.region.split(", ")))]
+        .filter(Boolean)
+        .sort(),
+    [sorted],
+  );
+  const languages = useMemo(
+    () => [...new Set(sorted.map((row) => row.language))].sort(),
+    [sorted],
+  );
+  // A choice that this place or client name no longer offers is ignored.
+  const active: TagFilter = {
+    brand:
+      !client.trim() && ["Client", "Competitor"].includes(filter.brand)
+        ? ""
+        : filter.brand,
+    region: ["", "any", "none", ...regions].includes(filter.region)
+      ? filter.region
+      : "",
+    language: ["", ...languages].includes(filter.language)
+      ? filter.language
+      : "",
+  };
+  const shown = tagged.filter((row) => matchesTags(row, active));
+  const filtering = Boolean(active.brand || active.region || active.language);
+  const noBrand = tagged.filter((row) => !row.brands).length;
+  const percent = (part: number, whole: number) =>
+    whole ? Math.round((part / whole) * 100) + "%" : "0%";
+  const pick = (key: keyof TagFilter, value: string) =>
+    setFilter({ ...active, [key]: value });
 
   function download() {
     const csv = reportSafeCsv([
@@ -73,7 +117,7 @@ export default function ClusterPanel({
         typed it. Click a cluster to see its keywords. "Low competition" counts
         keywords with competition under 50, where few have shown up yet.
         {knownBrands.length || client.trim()
-          ? ` ${percent(noBrand)} of keywords name no brand.`
+          ? ` ${percent(noBrand, tagged.length)} of keywords name no brand.`
           : " No brand names are known yet, so brand tags are empty."}
       </p>
       <div className="field">
@@ -90,9 +134,62 @@ export default function ClusterPanel({
           }}
         />
       </div>
-      <button type="button" className="btn" onClick={download}>
-        Download cluster sheet (CSV)
-      </button>
+      <div className="ctrls">
+        <div className="field">
+          <label htmlFor="tag-brand">Brand tag</label>
+          <select
+            id="tag-brand"
+            value={active.brand}
+            onChange={(e) => pick("brand", e.target.value)}
+          >
+            <option value="">All keywords</option>
+            <option value="any">Names a brand</option>
+            <option value="none">No brand (generic)</option>
+            {client.trim() && <option value="Client">Client</option>}
+            {client.trim() && <option value="Competitor">Competitor</option>}
+          </select>
+        </div>
+        <div className="field">
+          <label htmlFor="tag-region">Region tag</label>
+          <select
+            id="tag-region"
+            value={active.region}
+            onChange={(e) => pick("region", e.target.value)}
+          >
+            <option value="">All keywords</option>
+            <option value="any">Names a place</option>
+            <option value="none">No place named</option>
+            {regions.map((name) => (
+              <option key={name} value={name}>
+                {name}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div className="field">
+          <label htmlFor="tag-language">Language</label>
+          <select
+            id="tag-language"
+            value={active.language}
+            onChange={(e) => pick("language", e.target.value)}
+          >
+            <option value="">All languages</option>
+            {languages.map((name) => (
+              <option key={name} value={name}>
+                {name}
+              </option>
+            ))}
+          </select>
+        </div>
+        <button type="button" className="btn" onClick={download}>
+          Download all keywords (CSV)
+        </button>
+      </div>
+      <p className="pdesc" aria-live="polite">
+        {filtering
+          ? `Showing ${shown.length.toLocaleString("en-IN")} of ${tagged.length.toLocaleString("en-IN")} keywords. Shares below are of these.`
+          : `${tagged.length.toLocaleString("en-IN")} keywords.`}
+      </p>
       <div className="tablewrap">
         <table>
           <thead>
@@ -105,7 +202,7 @@ export default function ClusterPanel({
           </thead>
           <tbody>
             {CLUSTERS.map((name) => {
-              const list = sorted.filter((row) => row.cluster === name);
+              const list = shown.filter((row) => row.cluster === name);
               const low = list.filter(
                 (row) => row.competition !== null && row.competition < 50,
               ).length;
@@ -122,7 +219,7 @@ export default function ClusterPanel({
                     </button>
                   </td>
                   <td className="num">{list.length}</td>
-                  <td className="num">{percent(list.length)}</td>
+                  <td className="num">{percent(list.length, shown.length)}</td>
                   <td className="num">{low}</td>
                 </tr>
               );
@@ -138,12 +235,12 @@ export default function ClusterPanel({
                 <th>{open}: top 50 keywords</th>
                 <th>Searches</th>
                 <th>Competition</th>
-                <th>Brand</th>
+                <th>Tags</th>
                 <th>Searched in (share of each region's places)</th>
               </tr>
             </thead>
             <tbody>
-              {sorted
+              {shown
                 .filter((row) => row.cluster === open)
                 .slice(0, 50)
                 .map((row) => (
@@ -153,7 +250,20 @@ export default function ClusterPanel({
                       {row.volume.toLocaleString("en-IN")}
                     </td>
                     <td className="num">{row.competition ?? ""}</td>
-                    <td>{tag(row.keyword, row.brandName).brands}</td>
+                    <td>
+                      {row.brands && (
+                        <span className="chip brand">
+                          {row.brands}
+                          {row.side && ` · ${row.side}`}
+                        </span>
+                      )}
+                      {row.region && (
+                        <span className="chip place">{row.region}</span>
+                      )}
+                      {row.language !== "English" && (
+                        <span className="chip">{row.language}</span>
+                      )}
+                    </td>
                     <td>{spreadText(spread(row.keyword).percents)}</td>
                   </tr>
                 ))}

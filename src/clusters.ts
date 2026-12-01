@@ -190,6 +190,33 @@ export function brandTagger(knownBrands: string[], clientText: string) {
   };
 }
 
+export interface TagFilter {
+  /** "", "any", "none", "Client" or "Competitor" */
+  brand: string;
+  /** "", "any", "none" or one place name from the Region tag */
+  region: string;
+  language: string;
+}
+
+export function matchesTags(
+  tags: { brands: string; side: string; region: string; language: string },
+  filter: TagFilter,
+) {
+  const brand =
+    !filter.brand ||
+    (filter.brand === "any" && tags.brands !== "") ||
+    (filter.brand === "none" && tags.brands === "") ||
+    tags.side.split(", ").includes(filter.brand);
+  const region =
+    !filter.region ||
+    (filter.region === "any" && tags.region !== "") ||
+    (filter.region === "none" && tags.region === "") ||
+    tags.region.split(", ").includes(filter.region);
+  return (
+    brand && region && (!filter.language || tags.language === filter.language)
+  );
+}
+
 export const SHEET_HEADER = [
   "Keyword",
   "Monthly searches",
