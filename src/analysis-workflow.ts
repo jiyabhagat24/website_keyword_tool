@@ -102,11 +102,11 @@ export async function classifyWebsiteKeywords(
   sovCategory = "",
 ) {
   const scope = sovCategory + "|" + [...hosts].sort().join(",");
-  const labels = getSavedLabels<WebsiteKeywordLabel>(scope, keywords);
+  const labels = await getSavedLabels<WebsiteKeywordLabel>(scope, keywords);
   const missing = keywords.filter((keyword) => !labels.has(keyword));
   if (missing.length) {
     const fresh = await classifyFromWorkflow(hosts, missing, sovCategory);
-    saveLabels(scope, fresh);
+    await saveLabels(scope, fresh);
     for (const [keyword, label] of fresh) labels.set(keyword, label);
   }
   if (!labels.size) throw new Error("The AI returned no valid keyword labels.");

@@ -2,7 +2,6 @@
 const READS = "tbm-ai-reads-v1";
 const LABELS = "tbm-ai-labels-v1";
 const MAX_READS = 60;
-const MAX_LABELS = 20000;
 
 function load<T>(key: string): Record<string, T> {
   try {
@@ -45,21 +44,64 @@ export async function saveRead(facts: unknown, read: unknown) {
 
 const labelKey = (scope: string, keyword: string) => scope + "\u0001" + keyword;
 
+// Labels live in IndexedDB: a real sheet has about 40,000 keywords, too many for localStorage.
+function labelStore<T>(
+  mode: IDBTransactionMode,
+  work: (store: IDBObjectStore) => void,
+  result: T,
+): Promise<T> {
+  return new Promise((resolve) => {
+    try {
+      const open = indexedDB.open(LABELS, 1);
+      open.onupgradeneeded = () => open.result.createObjectStore(LABELS);
+      // Blocked storage: the page still works, it just cannot remember.
+      open.onerror = () => resolve(result);
+      open.onsuccess = () => {
+        const db = open.result;
+        const done = () => {
+          db.close();
+          resolve(result);
+        };
+        const transaction = db.transaction(LABELS, mode);
+        transaction.oncomplete = done;
+        transaction.onabort = done;
+        work(transaction.objectStore(LABELS));
+      };
+    } catch {
+      resolve(result);
+    }
+  });
+}
+
 export function getSavedLabels<T>(scope: string, keywords: string[]) {
-  const all = load<T>(LABELS);
   const found = new Map<string, T>();
+  // Labels paid for before the move to IndexedDB are still honoured.
+  const old = load<T>(LABELS);
   for (const keyword of keywords) {
-    const hit = all[labelKey(scope, keyword)];
+    const hit = old[labelKey(scope, keyword)];
     if (hit) found.set(keyword, hit);
   }
-  return found;
+  return labelStore(
+    "readonly",
+    (store) => {
+      for (const keyword of keywords) {
+        const request = store.get(labelKey(scope, keyword));
+        request.onsuccess = () => {
+          if (request.result) found.set(keyword, request.result as T);
+        };
+      }
+    },
+    found,
+  );
 }
 
 export function saveLabels<T>(scope: string, labels: Map<string, T>) {
-  const all = load<T>(LABELS);
-  for (const [keyword, label] of labels) all[labelKey(scope, keyword)] = label;
-  const keys = Object.keys(all);
-  if (keys.length > MAX_LABELS)
-    for (const key of keys.slice(0, keys.length - MAX_LABELS)) delete all[key];
-  save(LABELS, all);
+  return labelStore(
+    "readwrite",
+    (store) => {
+      for (const [keyword, label] of labels)
+        store.put(label, labelKey(scope, keyword));
+    },
+    undefined,
+  );
 }

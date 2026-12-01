@@ -29,11 +29,11 @@ const RULES = [
   ],
   [
     "Spec and variant",
-    /\b\d+(\.\d+)?\s?(l|ltr|litres?|liters?|ml|kg|g|gm|w|watts?|inch|cm)\b|\b(mini|small|large|big|size|digital|stainless steel|glass|basket|model|colou?r|accessories|spf\s?\d+)\b/,
+    /\b\d+(\.\d+)?\s?(l|ltr|litres?|liters?|ml|kg|g|gm|w|watts?|inch|cm)\b|\b(mini|small|large|big|size|digital|stainless steel|glass|basket|model|colou?r|accessories|spf\s?\d+|shades?|colou?rs?|matte|waterproof|combo|set of \d+|kit|ingredients|contents|red|pink|brown|nude|maroon|black(?! (spots?|heads?)))\b/,
   ],
   [
     "Where to buy",
-    /\b(amazon|flipkart|nykaa|myntra|meesho|croma|vijay sales|reliance digital|near me|nearby|online|shops?|stores?|showroom|dealers?|buy|order)\b/,
+    /\b(amazon|flipkart|nykaa|myntra|meesho|croma|vijay sales|reliance digital|near me|nearby|online|shops?|stores?|showroom|dealers?|distributors?|stockists?|suppliers?|buy|order)\b/,
   ],
   [
     "Problem",
@@ -80,8 +80,23 @@ export function clusterOf(keyword: string): string {
   return RULES.find(([, rule]) => rule.test(text))?.[0] ?? CORE;
 }
 
-const PLACES =
-  /\b(india|andhra pradesh|arunachal pradesh|assam|bihar|chhattisgarh|goa|gujarat|haryana|himachal pradesh|jharkhand|karnataka|kerala|madhya pradesh|maharashtra|manipur|meghalaya|mizoram|nagaland|odisha|punjab|rajasthan|sikkim|tamil nadu|telangana|tripura|uttar pradesh|uttarakhand|west bengal|delhi ncr|delhi|chandigarh|puducherry|jammu|kashmir|ladakh|mumbai|pune|nagpur|bengaluru|bangalore|chennai|coimbatore|hyderabad|kolkata|ahmedabad|surat|jaipur|lucknow|kanpur|indore|bhopal|patna|kochi|ernakulam|thiruvananthapuram|noida|gurgaon|gurugram|dubai|usa|uk)\b/g;
+// shortcut: a fixed list, so an unlisted village or locality gets no tag. Add names as they show up.
+const PLACES = new RegExp(
+  "\\b(" +
+    [
+      // States and union territories
+      "india|andhra pradesh|arunachal pradesh|assam|bihar|chhattisgarh|goa|gujarat|haryana|himachal pradesh|jharkhand|karnataka|kerala|madhya pradesh|maharashtra|manipur|meghalaya|mizoram|nagaland|odisha|orissa|punjab|rajasthan|sikkim|tamil nadu|telangana|tripura|uttar pradesh|uttarakhand|west bengal|delhi ncr|new delhi|delhi|chandigarh|puducherry|pondicherry|jammu|kashmir|ladakh",
+      // Cities
+      "mumbai|navi mumbai|thane|pune|nagpur|nashik|aurangabad|solapur|kolhapur|bengaluru|bangalore|mysore|mysuru|mangalore|hubli|belgaum|chennai|coimbatore|madurai|trichy|salem|tirupur|hyderabad|secunderabad|warangal|vizag|visakhapatnam|vijayawada|guntur|tirupati|nellore|kolkata|howrah|durgapur|siliguri|ahmedabad|surat|vadodara|baroda|rajkot|gandhinagar|vapi|ankleshwar|jaipur|jodhpur|udaipur|kota|ajmer|bikaner|lucknow|kanpur|agra|varanasi|prayagraj|allahabad|meerut|ghaziabad|noida|greater noida|bareilly|aligarh|moradabad|gorakhpur|indore|bhopal|gwalior|jabalpur|ujjain|patna|gaya|ranchi|jamshedpur|dhanbad|raipur|bhilai|bhubaneswar|cuttack|guwahati|shillong|imphal|aizawl|kohima|agartala|gangtok|dehradun|haridwar|roorkee|shimla|solan|baddi|amritsar|ludhiana|jalandhar|mohali|zirakpur|panchkula|gurgaon|gurugram|faridabad|sonipat|panipat|ambala|karnal|srinagar|kochi|cochin|ernakulam|thiruvananthapuram|trivandrum|kozhikode|calicut|thrissur|kollam|kannur|panaji|margao",
+      // Localities that appear in search data
+      "andheri|bandra|borivali|vashi|taloja|hinjewadi|hadapsar|kharadi|wakad|whitefield|koramangala|indiranagar|gachibowli|madhapur|kukatpally|salt lake|dwarka|rohini|saket",
+      // Countries and world cities
+      "dubai|abu dhabi|uae|saudi arabia|qatar|kuwait|oman|usa|united states|america|california|new york|texas|canada|toronto|uk|united kingdom|london|ireland|germany|france|italy|spain|netherlands|switzerland|australia|new zealand|singapore|malaysia|thailand|indonesia|philippines|vietnam|china|japan|korea|hong kong|nepal|bangladesh|sri lanka|pakistan|bhutan|nigeria|kenya|ghana|south africa|egypt|mexico|brazil|russia|turkey",
+    ].join("|") +
+    // "us" is the country only when it is not "about us", "contact us" and the like.
+    "|(?<!(?:about|contact|call|email|join|follow|with|for) )us)\\b",
+  "g",
+);
 
 export function regionTag(keyword: string): string {
   return [...new Set(keyword.toLowerCase().match(PLACES) ?? [])].join(", ");
