@@ -719,3 +719,20 @@
 .dash #place-view {
   scroll-margin-top: 150px;
 }
+.dash .chip {
+  display: inline-block;
+  margin: 0 4px 2px 0;
+  padding: 1px 7px;
+  border: 1px solid var(--axis);
+  border-radius: 10px;
+  font-size: 11px;
+  white-space: nowrap;
+}
+.dash .chip.brand {
+  background: var(--s1-soft);
+  border-color: var(--s1);
+}
+.dash .chip.place {
+  background: var(--s2-soft);
+  border-color: var(--s2);
+}
