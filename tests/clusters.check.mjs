@@ -144,6 +144,24 @@ for (const [keyword, cluster] of [
   ["order sunscreen", "Where to buy"],
 ])
   assert.equal(clusterOf(keyword), cluster, keyword);
+// Found in the Atomberg fan keywords.
+for (const [keyword, cluster] of [
+  ["atomberg warranty", "How to use and after purchase"],
+  ["atomberg customer care number", "How to use and after purchase"],
+  ["atomberg fan repair", "How to use and after purchase"],
+  ["atomberg service center near me", "How to use and after purchase"],
+  ["1200mm fan", "Spec and variant"],
+  ["4 blade ceiling fan", "Spec and variant"],
+  ["400 rpm ceiling fan", "Spec and variant"],
+  ["12v dc ceiling fan", "Spec and variant"],
+  ["ceiling fan 5 star rating", "Spec and variant"],
+  ["bldc fan without remote", "Spec and variant"],
+  ["ceiling fan power usage", "Doubt and objection"],
+  ["ceiling fan how many watt", "Doubt and objection"],
+  ["atomberg fan rating", "Review and proof"],
+  ["hair repair serum", "Core category (Generic)"],
+])
+  assert.equal(clusterOf(keyword), cluster, keyword);
 // Most keywords flat, a few moving: the month index must still move.
 const month = (keyword, last) => `${keyword},100,10,100,${last}`;
 const trend = reportBuild(

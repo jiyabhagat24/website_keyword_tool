@@ -13,7 +13,7 @@ const RULES = [
   ],
   [
     "Review and proof",
-    /\b(reviews?|ratings?|feedback|complaints?|testimonials?)\b/,
+    /\b(reviews?|(?<!(star|power) )ratings?|feedback|complaints?|testimonials?)\b/,
   ],
   [
     "Ranking and recommendation",
@@ -21,15 +21,15 @@ const RULES = [
   ],
   [
     "Doubt and objection",
-    /^(is|are|does|do|can|will|should)\b|\b(disadvantages?|side effects?|harmful|safe|safety(?! (razor|pins?|shoes?))|worth it|worth buying|consumption|cancer|pros and cons)\b/,
+    /^(is|are|does|do|can|will|should)\b|\b(disadvantages?|side effects?|harmful|safe|safety(?! (razor|pins?|shoes?))|worth it|worth buying|consumption|consumed|(power|electricity) usage|how many watts?|cancer|pros and cons)\b/,
   ],
   [
     "How to use and after purchase",
-    /\b(how to|how do|recipes?|what to (cook|make)|cooking time|temperature|cleaning tips|instructions?|user manual|kaise)\b/,
+    /\b(how to|how do|recipes?|what to (cook|make)|cooking time|temperature|cleaning tips|instructions?|user manual|kaise|warranty|customer (care|service)|toll ?free|service (cent(re|er)s?|near)|(fan|cooler|mixer|grinder|purifier) (repair|installation|service))\b/,
   ],
   [
     "Spec and variant",
-    /\b\d+(\.\d+)?\s?(l|ltr|litres?|liters?|ml|kg|g|gm|w|watts?|inch|cm)\b|\b(mini|small|large|big|size|digital|stainless steel|glass|basket|model|colou?r|accessories|spf\s?\d+|shades?|colou?rs?|matte|waterproof|combo|set of \d+|kit|ingredients|contents|red|pink|brown|nude|maroon|black(?! (spots?|heads?)))\b/,
+    /\b\d+(\.\d+)?\s?(l|ltr|litres?|liters?|ml|kg|g|gm|w|watts?|inch|cm|mm|v|volts?|rpm)\b|\b(\d+|four) blades?\b|\b[1-5] star\b|\b(power rating|without remote)\b|\b(mini|small|large|big|size|digital|stainless steel|glass|basket|model|colou?r|accessories|spf\s?\d+|shades?|colou?rs?|matte|waterproof|combo|set of \d+|kit|ingredients|contents|red|pink|brown|nude|maroon|black(?! (spots?|heads?)))\b/,
   ],
   [
     "Where to buy",
