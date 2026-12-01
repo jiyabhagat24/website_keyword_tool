@@ -110,4 +110,20 @@ for (const [keyword, cluster] of [
 ])
   assert.equal(clusterOf(keyword), cluster, keyword);
 assert.equal(languageTag("air fryer ke fayde"), "Hindi (English letters)");
+// Found missing on the real sheet.
+for (const [keyword, place] of [
+  ["pharma company in taloja", "taloja"],
+  ["pharma stockist ujjain", "ujjain"],
+  ["pharma companies in the us", "us"],
+  ["navi mumbai pharma", "navi mumbai"],
+])
+  assert.equal(regionTag(keyword), place, keyword);
+assert.equal(regionTag("lakme about us"), "");
+for (const [keyword, cluster] of [
+  ["lakme red lipstick", "Spec and variant"],
+  ["lipstick shades", "Spec and variant"],
+  ["black spot remove cream", "Core category (Generic)"],
+  ["pharma distributors", "Where to buy"],
+])
+  assert.equal(clusterOf(keyword), cluster, keyword);
 console.log("clusters ok");
