@@ -81,4 +81,4 @@ The report reads the Brand and Intent columns from the Sheet, so brand tables an
 
 ## Keyword clusters
 
-The report puts each keyword in one cluster (rules in `src/clusters.ts`, first match wins) and tags brand, region and language. "Download cluster sheet" exports the open place. Brand tags need a brand list or AI labels. Check the rules with `node tests/clusters.check.mjs`.
+The report puts each keyword in one cluster (rules in `src/clusters.ts`, first match wins) and tags brand, region and language. "Download cluster sheet" exports the open place. "Save summary and clusters to Sheet" also writes a `Clusters` tab: one row per distinct keyword across all places, with India's numbers when India has it. Enter the client's brand names in the panel (kept in that browser). Brand tags need a brand list or AI labels. Check the rules with `node tests/clusters.check.mjs`.

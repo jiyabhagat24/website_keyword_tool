@@ -579,6 +579,19 @@ export default function ReportDashboard({
   }, [report]);
   const activeRegion = regionData.list.find((r) => r.name === region);
 
+  const knownBrands = useMemo(
+    () => [
+      ...new Set([
+        ...report.brands,
+        ...report.locations.flatMap((l) =>
+          ([...l.keywords.values()] as unknown as Row[])
+            .map((r) => r.brandName)
+            .filter(Boolean),
+        ),
+      ]),
+    ],
+    [report],
+  );
   const lines: { tag: string; text: ReactNode }[] = [];
   if (sorted[0]) {
     const [a, b] = sorted;
@@ -947,7 +960,7 @@ export default function ReportDashboard({
         key={loc.name}
         place={loc.name}
         rows={rows}
-        hasBrands={hasBrands}
+        knownBrands={knownBrands}
       />
 
       <div className="panel summary">

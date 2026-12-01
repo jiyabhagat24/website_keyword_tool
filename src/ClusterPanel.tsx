@@ -1,31 +1,31 @@
 import { useMemo, useState } from "react";
 import { reportSafeCsv } from "../keyword-report";
-import { CLUSTERS, clusterOf, languageTag, regionTag } from "./clusters";
-
-interface Row {
-  keyword: string;
-  volume: number;
-  competition: number | null;
-  brand: string;
-  brandName: string;
-}
-
-const brandSide = (row: Row) =>
-  row.brand === "Competitor brand"
-    ? "Competitor"
-    : row.brand === "Branded"
-      ? "Client / tracked"
-      : "";
+import {
+  brandTagger,
+  CLUSTERS,
+  clusterOf,
+  loadClientBrands,
+  regionTag,
+  SHEET_HEADER,
+  sheetRow,
+  storeClientBrands,
+  type KeywordRow,
+} from "./clusters";
 
 export default function ClusterPanel({
   place,
   rows,
-  hasBrands,
+  knownBrands,
 }: {
   place: string;
-  rows: Row[];
-  hasBrands: boolean;
+  rows: KeywordRow[];
+  knownBrands: string[];
 }) {
+  const [client, setClient] = useState(loadClientBrands);
+  const tag = useMemo(
+    () => brandTagger(knownBrands, client),
+    [knownBrands, client],
+  );
   const [open, setOpen] = useState("");
   const sorted = useMemo(
     () =>
@@ -34,32 +34,16 @@ export default function ClusterPanel({
         .sort((a, b) => b.volume - a.volume),
     [rows],
   );
-  const noBrand = sorted.filter((row) => !row.brandName).length;
+  const noBrand = sorted.filter(
+    (row) => !tag(row.keyword, row.brandName).brands,
+  ).length;
   const percent = (part: number) =>
     sorted.length ? Math.round((part / sorted.length) * 100) + "%" : "0%";
 
   function download() {
     const csv = reportSafeCsv([
-      [
-        "Keyword",
-        "Monthly searches",
-        "Competition",
-        "Cluster",
-        "Brand tag",
-        "Brand side",
-        "Region tag",
-        "Language",
-      ],
-      ...sorted.map((row) => [
-        row.keyword,
-        row.volume,
-        row.competition ?? "",
-        row.cluster,
-        row.brandName,
-        brandSide(row),
-        regionTag(row.keyword),
-        languageTag(row.keyword),
-      ]),
+      SHEET_HEADER,
+      ...sorted.map((row) => sheetRow(row, tag)),
     ]);
     const link = document.createElement("a");
     link.href = URL.createObjectURL(new Blob(["﻿", csv], { type: "text/csv" }));
@@ -78,10 +62,24 @@ export default function ClusterPanel({
         Each keyword sits in one cluster, by what the person wanted when they
         typed it. Click a cluster to see its keywords. "Low competition" counts
         keywords with competition under 50, where few have shown up yet.
-        {hasBrands
+        {knownBrands.length || client.trim()
           ? ` ${percent(noBrand)} of keywords name no brand.`
-          : " No brand list is set, so brand tags are empty."}
+          : " No brand names are known yet, so brand tags are empty."}
       </p>
+      <div className="field">
+        <label htmlFor="client-brands">
+          Your client&apos;s brand names (separate spellings with commas)
+        </label>
+        <input
+          id="client-brands"
+          value={client}
+          placeholder="Philips, Philips India"
+          onChange={(e) => {
+            setClient(e.target.value);
+            storeClientBrands(e.target.value);
+          }}
+        />
+      </div>
       <button type="button" className="btn" onClick={download}>
         Download cluster sheet (CSV)
       </button>
@@ -145,7 +143,7 @@ export default function ClusterPanel({
                       {row.volume.toLocaleString("en-IN")}
                     </td>
                     <td className="num">{row.competition ?? ""}</td>
-                    <td>{row.brandName}</td>
+                    <td>{tag(row.keyword, row.brandName).brands}</td>
                     <td>{regionTag(row.keyword)}</td>
                   </tr>
                 ))}

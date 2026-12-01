@@ -1,6 +1,12 @@
 // Run: node tests/clusters.check.mjs  (examples taken from the clustering brief)
 import assert from "node:assert/strict";
-import { clusterOf, languageTag, regionTag } from "../src/clusters.ts";
+import {
+  brandTagger,
+  clusterOf,
+  clusterSheet,
+  languageTag,
+  regionTag,
+} from "../src/clusters.ts";
 
 const cases = {
   "Core category (Generic)": ["air fryer", "airfryer", "air fryer machine"],
@@ -56,4 +62,30 @@ assert.equal(
   "Hindi (English letters)",
 );
 assert.equal(languageTag("air fryer"), "English");
+const tag = brandTagger(["Philips", "Kent", "Dot & Key"], "Philips");
+assert.deepEqual(tag("philips vs kent air fryer"), {
+  brands: "Philips, Kent",
+  side: "Client, Competitor",
+});
+assert.deepEqual(tag("dot and key serum"), {
+  brands: "Dot & Key",
+  side: "Competitor",
+});
+assert.deepEqual(tag("air fryer"), { brands: "", side: "" });
+assert.equal(brandTagger(["Kent"], "")("kent air fryer").side, "");
+const row = (volume) => ({
+  keyword: "air fryer",
+  volume,
+  competition: 1,
+  brandName: "",
+});
+const sheet = clusterSheet(
+  [
+    { name: "Bihar", keywords: [row(900)] },
+    { name: "India", keywords: [row(500)] },
+  ],
+  "",
+);
+assert.equal(sheet.length, 2);
+assert.deepEqual([sheet[1][1], sheet[1][8]], [500, "India"]);
 console.log("clusters ok");
