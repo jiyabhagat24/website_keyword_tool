@@ -1,0 +1,59 @@
+// Run: node tests/clusters.check.mjs  (examples taken from the clustering brief)
+import assert from "node:assert/strict";
+import { clusterOf, languageTag, regionTag } from "../src/clusters.ts";
+
+const cases = {
+  "Core category (Generic)": ["air fryer", "airfryer", "air fryer machine"],
+  "Pricing and deal": [
+    "air fryer price",
+    "air fryer under 2000",
+    "cheapest air fryer",
+    "best air fryer under 3000",
+    "philips air fryer price in india",
+  ],
+  "Ranking and recommendation": [
+    "best air fryer in india",
+    "top 10 air fryer",
+    "best air fryer brand",
+  ],
+  "Review and proof": ["pigeon air fryer review", "kent air fryer review"],
+  Comparison: [
+    "air fryer vs microwave",
+    "air fryer vs otg",
+    "philips vs kent air fryer",
+  ],
+  Problem: ["too much oil in fried food", "healthy alternative to deep frying"],
+  "Solution and use case": ["oil free cooking", "low oil snacks at home"],
+  "Doubt and objection": [
+    "air fryer disadvantages",
+    "is air fryer healthy",
+    "air fryer electricity consumption",
+  ],
+  "How to use and after purchase": [
+    "how to use an air fryer",
+    "air fryer recipes",
+    "what to cook in air fryer",
+  ],
+  "Spec and variant": [
+    "6l air fryer",
+    "stainless steel air fryer basket",
+    "mini air fryer",
+  ],
+  "Where to buy": [
+    "air fryer amazon",
+    "air fryer near me",
+    "vijay sales air fryer",
+  ],
+};
+for (const [cluster, keywords] of Object.entries(cases))
+  for (const keyword of keywords)
+    assert.equal(clusterOf(keyword), cluster, keyword);
+assert.equal(regionTag("philips air fryer price in india"), "india");
+assert.equal(regionTag("air fryer"), "");
+assert.equal(languageTag("एयर फ्रायर"), "Devanagari script");
+assert.equal(
+  languageTag("air fryer kaise use kare"),
+  "Hindi (English letters)",
+);
+assert.equal(languageTag("air fryer"), "English");
+console.log("clusters ok");

@@ -78,3 +78,7 @@ The **Keyword Classifier** n8n workflow (`POST /webhook/keyword-classifier`, bod
 Intents, checked in this order: Branded (the site's own brand), Competitor brand (another brand), Comparison, Local, Price / Buy, Best / Review, Question, How-to, Concern, Ingredient, Generic. Brands apply to the **keyword workflow** only: type them under **Brands to track** when you start a keyword collection (`Name | alias, Other brand`), and the Dynamic Sheet workflow passes them to the classifier when it finishes, for the **Keyword input** and **Keyword Suggestion** tabs. The website workflow does not classify brands. Without a brand list, keywords are still sorted by the other intents.
 
 The report reads the Brand and Intent columns from the Sheet, so brand tables and the AI summary work without typing a brand list again.
+
+## Keyword clusters
+
+The report puts each keyword in one cluster (rules in `src/clusters.ts`, first match wins) and tags brand, region and language. "Download cluster sheet" exports the open place. Brand tags need a brand list or AI labels. Check the rules with `node tests/clusters.check.mjs`.
