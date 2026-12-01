@@ -96,3 +96,123 @@ export function languageTag(keyword: string): string {
     ? "Hindi (English letters)"
     : "English";
 }
+
+export interface KeywordRow {
+  keyword: string;
+  volume: number;
+  competition: number | null;
+  brandName: string;
+}
+
+const CLIENT_KEY = "tbm-client-brands";
+export const loadClientBrands = () => {
+  try {
+    return localStorage.getItem(CLIENT_KEY) ?? "";
+  } catch {
+    return "";
+  }
+};
+export const storeClientBrands = (value: string) => {
+  try {
+    localStorage.setItem(CLIENT_KEY, value);
+  } catch {
+    // Blocked storage: the name is kept only until the page reloads.
+  }
+};
+
+const norm = (text: string) =>
+  text
+    .toLowerCase()
+    .replace(/&/g, " and ")
+    .replace(/[^\p{L}\p{M}\p{N}]+/gu, " ")
+    .trim();
+
+/** Returns a tagger that lists every brand a keyword names, and whose side they are on. */
+export function brandTagger(knownBrands: string[], clientText: string) {
+  const client = new Map(
+    clientText
+      .split(",")
+      .map((name) => [norm(name), name.trim()] as const)
+      .filter(([key]) => key),
+  );
+  const known = new Map(
+    knownBrands.filter(norm).map((name) => [norm(name), name.trim()]),
+  );
+  for (const [key, name] of client) known.set(key, name);
+  return (keyword: string, brandName = "") => {
+    const text = ` ${norm(keyword)} `;
+    const found = [...known.keys()].filter((key) => text.includes(` ${key} `));
+    // The report's own label also covers aliases that are not spelled in the keyword.
+    if (norm(brandName) && !found.includes(norm(brandName)))
+      found.push(norm(brandName));
+    const keys = found.filter(
+      (key) =>
+        !found.some(
+          (other) => other !== key && ` ${other} `.includes(` ${key} `),
+        ),
+    );
+    const sides = new Set(
+      keys.map((key) => (client.has(key) ? "Client" : "Competitor")),
+    );
+    return {
+      brands: keys.map((key) => known.get(key) ?? brandName).join(", "),
+      // With no client name entered, nobody can be called a competitor.
+      side: client.size ? [...sides].sort().join(", ") : "",
+    };
+  };
+}
+
+export const SHEET_HEADER = [
+  "Keyword",
+  "Monthly searches",
+  "Competition",
+  "Cluster",
+  "Brand tag",
+  "Brand side",
+  "Region tag",
+  "Language",
+];
+
+export function sheetRow(row: KeywordRow, tag: ReturnType<typeof brandTagger>) {
+  const { brands, side } = tag(row.keyword, row.brandName);
+  return [
+    row.keyword,
+    row.volume,
+    row.competition ?? "",
+    clusterOf(row.keyword),
+    brands,
+    side,
+    regionTag(row.keyword),
+    languageTag(row.keyword),
+  ];
+}
+
+/**
+ * One row per distinct keyword across all places. Numbers come from India when it
+ * has the keyword, otherwise from the place where it is searched most.
+ */
+export function clusterSheet(
+  places: { name: string; keywords: Iterable<KeywordRow> }[],
+  clientText: string,
+  listedBrands: string[] = [],
+) {
+  const best = new Map<string, { row: KeywordRow; place: string }>();
+  const known = new Set(listedBrands);
+  const ordered = [...places].sort(
+    (a, b) => Number(b.name === "India") - Number(a.name === "India"),
+  );
+  for (const place of ordered)
+    for (const row of place.keywords) {
+      known.add(row.brandName);
+      const seen = best.get(row.keyword);
+      if (!seen || (seen.place !== "India" && row.volume > seen.row.volume))
+        best.set(row.keyword, { row, place: place.name });
+    }
+  const tag = brandTagger([...known], clientText);
+  return [
+    [...SHEET_HEADER, "Numbers from"],
+    ...[...best.values()]
+      .sort((a, b) => b.row.volume - a.row.volume)
+      .map(({ row, place }) => [...sheetRow(row, tag), place]),
+  ];
+}

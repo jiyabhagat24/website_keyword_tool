@@ -884,7 +884,7 @@ function Reports({
   async function savePlaces(target = report) {
     if (!target || !reportSheetId || placeBusy) return;
     setPlaceBusy(true);
-    setPlaceStatus("Saving the place summary to your Sheet…");
+    setPlaceStatus("Saving the summary and clusters to your Sheet…");
     try {
       setPlaceStatus(await savePlaceSummary(reportSheetId, target));
     } catch (error) {
@@ -899,8 +899,12 @@ function Reports({
     if (!report || aiAutoFor.current === report) return;
     aiAutoFor.current = report;
     const auto = autoFlow.current;
-    if (auto && reportSheetId) void savePlaces(report);
-    if (websiteBatch.length) void classifyWebsiteBatch();
+    const save = (target: Report | null | void) => {
+      if (auto && reportSheetId && target) void savePlaces(target);
+    };
+    // Save after labelling, so the brand tags are in the Sheet.
+    if (websiteBatch.length) void classifyWebsiteBatch().then(save);
+    else save(report);
   }, [report]);
   // Write the AI read by itself for whichever place is open, once per place.
   const openName = report?.locations[locationIndex]?.name ?? "";
@@ -1192,7 +1196,7 @@ function Reports({
                 onClick={() => void savePlaces()}
                 disabled={!reportSheetId || placeBusy}
               >
-                {placeBusy ? "Saving…" : "Save place summary to Sheet"}
+                {placeBusy ? "Saving…" : "Save summary and clusters to Sheet"}
               </DownloadButton>
               {placeStatus && (
                 <span className="sub" aria-live="polite">
