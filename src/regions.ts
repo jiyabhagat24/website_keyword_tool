@@ -114,13 +114,19 @@ export function placeSpread(
     for (const { keyword } of place.keywords)
       seen.set(keyword, [...(seen.get(keyword) ?? []), place.name]);
   }
-  return (keyword: string) => {
-    const names = seen.get(keyword) ?? [];
+  // Several keywords together (a cluster) are split by all their keyword-and-place pairs.
+  return (keyword: string | string[]) => {
+    const names =
+      typeof keyword === "string"
+        ? (seen.get(keyword) ?? [])
+        : keyword.flatMap((one) => seen.get(one) ?? []);
+    const counts = new Map<Region, number>();
+    for (const name of names) {
+      const region = regionOf(name)!;
+      counts.set(region, (counts.get(region) ?? 0) + 1);
+    }
     const exact = REGIONS.map((region) =>
-      names.length
-        ? (100 * names.filter((name) => regionOf(name) === region).length) /
-          names.length
-        : 0,
+      names.length ? (100 * (counts.get(region) ?? 0)) / names.length : 0,
     );
     // Round down, then give the spare points to the largest remainders: the total stays 100.
     const rounded = exact.map(Math.floor);

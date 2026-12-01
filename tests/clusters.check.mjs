@@ -144,6 +144,14 @@ for (const [keyword, cluster] of [
   ["order sunscreen", "Where to buy"],
 ])
   assert.equal(clusterOf(keyword), cluster, keyword);
+// A cluster's split counts every keyword-and-place pair, and still totals 100.
+const group = placeSpread([
+  at("Kerala", "serum", "oil"),
+  at("Punjab", "serum"),
+  at("Goa", "oil"),
+]);
+assert.deepEqual(group(["serum", "oil"]).percents, [25, "", 25, 50, "", ""]);
+assert.deepEqual(group([]).percents, [0, "", 0, 0, "", ""]);
 // Found in the Atomberg fan keywords.
 for (const [keyword, cluster] of [
   ["atomberg warranty", "How to use and after purchase"],
