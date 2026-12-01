@@ -270,6 +270,7 @@ function Collection({
     useState<Awaited<ReturnType<typeof collectionProgress>>>(null);
   const [watchNote, setWatchNote] = useState("");
   const [mode, setMode] = useState<Mode>("website");
+  const [siteScope, setSiteScope] = useState<"site" | "page">("site");
   const [brandsText, setBrandsText] = useState("");
   const [all, setAll] = useState(true);
   const [locations, setLocations] = useState<string[]>([]);
@@ -376,6 +377,7 @@ function Collection({
           runId,
           allLocations: all,
           ...(!all ? { locations } : {}),
+          ...(mode === "website" ? { siteScope } : {}),
           ...(mode === "keywords" && brandsText.trim()
             ? { brands: brandsText.trim() }
             : {}),
@@ -493,6 +495,31 @@ function Collection({
                 onChange={setSovCategory}
                 disabled={Boolean(watchTarget)}
               />
+              {mode === "website" && (
+                <div className="field">
+                  <Label htmlFor="site-scope">
+                    What to read on each website
+                  </Label>
+                  <NativeSelect
+                    id="site-scope"
+                    value={siteScope}
+                    onChange={(event) =>
+                      setSiteScope(event.target.value as "site" | "page")
+                    }
+                  >
+                    <NativeSelectOption value="site">
+                      Entire site
+                    </NativeSelectOption>
+                    <NativeSelectOption value="page">
+                      Only the page in the link
+                    </NativeSelectOption>
+                  </NativeSelect>
+                  <p>
+                    Applies to every link in your Website Input tab, in this
+                    run.
+                  </p>
+                </div>
+              )}
               {mode === "keywords" && (
                 <div className="field">
                   <Label htmlFor="collection-brands">

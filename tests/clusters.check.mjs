@@ -104,8 +104,17 @@ const spread = placeSpread([
 ]);
 assert.deepEqual(spread("serum").names, ["Kerala", "Punjab"]);
 // North, East, West, South, Central, North-East; "" means no such places in the sheet.
-assert.deepEqual(spread("serum").percents, [100, "", "", 50, "", ""]);
-assert.equal(spreadText(spread("serum").percents), "North 100%, South 50%");
+assert.deepEqual(spread("serum").percents, [50, "", "", 50, "", ""]);
+assert.equal(spreadText(spread("serum").percents), "North 50%, South 50%");
+const thirds = placeSpread([
+  at("Kerala", "oil"),
+  at("Punjab", "oil"),
+  at("Goa", "oil"),
+])("oil").percents;
+assert.equal(
+  thirds.reduce((sum, value) => sum + Number(value), 0),
+  100,
+);
 for (const [keyword, cluster] of [
   ["एयर फ्रायर की कीमत", "Pricing and deal"],
   ["एयर फ्रायर कैसे चलाएं", "How to use and after purchase"],
