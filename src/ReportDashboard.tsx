@@ -623,7 +623,12 @@ export default function ReportDashboard({
       ),
     });
   }
-  if (peak && trough && seasonal.length > 2) {
+  if (
+    peak &&
+    trough &&
+    seasonal.length > 2 &&
+    Math.round(peak.index) !== Math.round(trough.index)
+  ) {
     lines.push({
       tag: "Season",
       text: (
@@ -991,12 +996,6 @@ export default function ReportDashboard({
               ? `${seasonal.length} months cannot separate a festive peak from category growth, so read direction, not season.`
               : "Twelve months or more allows a seasonal read."}
           </p>
-          <div className="note">
-            <b>Build note</b>
-            Search level is the median of each keyword&apos;s monthly searches
-            divided by its first-month value, times 100. It avoids adding
-            rounded volumes together.
-          </div>
           {seasonal.length ? (
             <MonthBars
               labels={seasonal.map((m) => m.label)}

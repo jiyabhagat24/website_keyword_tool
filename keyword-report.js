@@ -1,4 +1,4 @@
-import { LOCATIONS } from "./src/config";
+import { LOCATIONS } from "./src/config.ts";
 ("use strict");
 
 const reportVolumeFloor = 1000;
@@ -145,6 +145,18 @@ function reportMedian(values) {
   return values.length % 2
     ? values[middle]
     : (values[middle - 1] + values[middle]) / 2;
+}
+
+/**
+ * Average change across keywords. A median stays at 100 when most keywords do not
+ * move, which hides the change in the rest. Volumes are still never added up.
+ */
+function reportGeoMean(values) {
+  const positive = values.filter((value) => value > 0);
+  if (!positive.length) return null;
+  return Math.exp(
+    positive.reduce((sum, value) => sum + Math.log(value), 0) / positive.length,
+  );
 }
 
 function reportTier(volume) {
@@ -305,7 +317,7 @@ function reportReadLocation(name, rows, getTags) {
   /** @type {{label: string, index: number | null, pairs: number}[]} */
   const seasonality = months.map((month, index) => ({
     label: monthLabels[index],
-    index: reportMedian(month.ratios),
+    index: reportGeoMean(month.ratios),
     pairs: month.ratios.length,
   }));
   const usableMonths = seasonality.filter((month) => month.pairs).length;
@@ -321,7 +333,7 @@ function reportReadLocation(name, rows, getTags) {
       brand,
       stat.monthlyRatios.map((ratios, index) => ({
         label: monthLabels[index],
-        index: reportMedian(ratios),
+        index: reportGeoMean(ratios),
         pairs: ratios.length,
       })),
     ]),
@@ -526,12 +538,14 @@ function reportBuild(
           .map(reportNormalize)
           .indexOf(key === "keyword input" ? "keyword" : "website");
         if (column < 0) throw new Error("Expected the input tab’s header.");
+        const siteColumn = header.map(reportNormalize).indexOf("website");
         for (const row of records) {
           const value = reportNormalize(row[column]);
-          if (key === "website input" && value && !value.startsWith("kw:")) {
+          const site = reportNormalize(row[siteColumn]);
+          if (site && !site.startsWith("kw:")) {
             try {
               const url = new URL(
-                value.includes("://") ? value : `https://${value}`,
+                site.includes("://") ? site : `https://${site}`,
               );
               if (
                 ["https:", "http:"].includes(url.protocol) &&

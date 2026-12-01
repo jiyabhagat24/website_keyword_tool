@@ -21,11 +21,11 @@ const RULES = [
   ],
   [
     "Doubt and objection",
-    /^(is|are|does|do|can|will|should)\b|\b(disadvantages?|side effects?|harmful|safe|safety|worth it|worth buying|consumption|cancer|pros and cons)\b/,
+    /^(is|are|does|do|can|will|should)\b|\b(disadvantages?|side effects?|harmful|safe|safety(?! (razor|pins?|shoes?))|worth it|worth buying|consumption|cancer|pros and cons)\b/,
   ],
   [
     "How to use and after purchase",
-    /\b(how to|how do|recipes?|what to (cook|make)|cooking time|temperature|clean(ing)?|instructions?|user manual|kaise)\b/,
+    /\b(how to|how do|recipes?|what to (cook|make)|cooking time|temperature|cleaning tips|instructions?|user manual|kaise)\b/,
   ],
   [
     "Spec and variant",
@@ -33,7 +33,7 @@ const RULES = [
   ],
   [
     "Where to buy",
-    /\b(amazon|flipkart|nykaa|myntra|meesho|croma|vijay sales|reliance digital|near me|nearby|online|shops?|stores?|showroom|dealers?|distributors?|stockists?|suppliers?|buy|order)\b/,
+    /\b(amazon|flipkart|nykaa|myntra|meesho|croma|vijay sales|reliance digital|near me|nearby|online|shops?|stores?|showroom|dealers?|distributors?|stockists?|suppliers?|buy|(?<!routine )order(?! of\b))\b/,
   ],
   [
     "Problem",
@@ -80,26 +80,50 @@ export function clusterOf(keyword: string): string {
   return RULES.find(([, rule]) => rule.test(text))?.[0] ?? CORE;
 }
 
-// shortcut: a fixed list, so an unlisted village or locality gets no tag. Add names as they show up.
+// Only the master template's place tabs are tagged (LOCATIONS in config.ts), under the tab's name.
+// The other spellings are what people type for that tab; CMR, MMR and so on are city metro tabs.
+const OTHER_SPELLINGS: Record<string, string[]> = {
+  Odisha: ["orissa"],
+  Puducherry: ["pondicherry"],
+  "Dadra & Nagar Havelli": [
+    "dadra and nagar havelli",
+    "dadra and nagar haveli",
+  ],
+  Bengaluru: ["bangalore"],
+  CMR: ["chennai"],
+  MMR: ["mumbai"],
+  PMR: ["pune"],
+  KMR: ["kolkata"],
+  AMR: ["ahmedabad"],
+  Kochi: ["cochin"],
+  Thiruvananthapuram: ["trivandrum"],
+};
+const TAB_NAMES = (
+  "India|Maharashtra|Delhi|Uttar Pradesh|Karnataka|Tamil Nadu|Gujarat|West Bengal|Rajasthan|" +
+  "Andhra Pradesh|Telangana|Kerala|Punjab|Haryana|Madhya Pradesh|Bihar|Odisha|Assam|Jharkhand|" +
+  "Uttarakhand|Himachal Pradesh|Goa|Manipur|Meghalaya|Mizoram|Nagaland|Sikkim|Tripura|" +
+  "Arunachal Pradesh|Chandigarh|Puducherry|Dadra & Nagar Havelli|Bengaluru|Delhi NCR|CMR|" +
+  "Hyderabad|MMR|PMR|KMR|AMR|Jaipur|Lucknow|Coimbatore|Indore|Kochi|Ernakulam|" +
+  "Thiruvananthapuram|Nagpur"
+).split("|");
+const PLACE_OF = new Map(
+  TAB_NAMES.flatMap((tab) =>
+    [tab.toLowerCase(), ...(OTHER_SPELLINGS[tab] ?? [])].map(
+      (spelling) => [spelling, tab] as const,
+    ),
+  ),
+);
+// Longest first, so "delhi ncr" is not read as "delhi".
 const PLACES = new RegExp(
   "\\b(" +
-    [
-      // States and union territories
-      "india|andhra pradesh|arunachal pradesh|assam|bihar|chhattisgarh|goa|gujarat|haryana|himachal pradesh|jharkhand|karnataka|kerala|madhya pradesh|maharashtra|manipur|meghalaya|mizoram|nagaland|odisha|orissa|punjab|rajasthan|sikkim|tamil nadu|telangana|tripura|uttar pradesh|uttarakhand|west bengal|delhi ncr|new delhi|delhi|chandigarh|puducherry|pondicherry|jammu|kashmir|ladakh",
-      // Cities
-      "mumbai|navi mumbai|thane|pune|nagpur|nashik|aurangabad|solapur|kolhapur|bengaluru|bangalore|mysore|mysuru|mangalore|hubli|belgaum|chennai|coimbatore|madurai|trichy|salem|tirupur|hyderabad|secunderabad|warangal|vizag|visakhapatnam|vijayawada|guntur|tirupati|nellore|kolkata|howrah|durgapur|siliguri|ahmedabad|surat|vadodara|baroda|rajkot|gandhinagar|vapi|ankleshwar|jaipur|jodhpur|udaipur|kota|ajmer|bikaner|lucknow|kanpur|agra|varanasi|prayagraj|allahabad|meerut|ghaziabad|noida|greater noida|bareilly|aligarh|moradabad|gorakhpur|indore|bhopal|gwalior|jabalpur|ujjain|patna|gaya|ranchi|jamshedpur|dhanbad|raipur|bhilai|bhubaneswar|cuttack|guwahati|shillong|imphal|aizawl|kohima|agartala|gangtok|dehradun|haridwar|roorkee|shimla|solan|baddi|amritsar|ludhiana|jalandhar|mohali|zirakpur|panchkula|gurgaon|gurugram|faridabad|sonipat|panipat|ambala|karnal|srinagar|kochi|cochin|ernakulam|thiruvananthapuram|trivandrum|kozhikode|calicut|thrissur|kollam|kannur|panaji|margao",
-      // Localities that appear in search data
-      "andheri|bandra|borivali|vashi|taloja|hinjewadi|hadapsar|kharadi|wakad|whitefield|koramangala|indiranagar|gachibowli|madhapur|kukatpally|salt lake|dwarka|rohini|saket",
-      // Countries and world cities
-      "dubai|abu dhabi|uae|saudi arabia|qatar|kuwait|oman|usa|united states|america|california|new york|texas|canada|toronto|uk|united kingdom|london|ireland|germany|france|italy|spain|netherlands|switzerland|australia|new zealand|singapore|malaysia|thailand|indonesia|philippines|vietnam|china|japan|korea|hong kong|nepal|bangladesh|sri lanka|pakistan|bhutan|nigeria|kenya|ghana|south africa|egypt|mexico|brazil|russia|turkey",
-    ].join("|") +
-    // "us" is the country only when it is not "about us", "contact us" and the like.
-    "|(?<!(?:about|contact|call|email|join|follow|with|for) )us)\\b",
+    [...PLACE_OF.keys()].sort((a, b) => b.length - a.length).join("|") +
+    ")\\b",
   "g",
 );
 
 export function regionTag(keyword: string): string {
-  return [...new Set(keyword.toLowerCase().match(PLACES) ?? [])].join(", ");
+  const found = keyword.toLowerCase().match(PLACES) ?? [];
+  return [...new Set(found.map((name) => PLACE_OF.get(name)))].join(", ");
 }
 
 const SCRIPTS: [string, RegExp][] = [

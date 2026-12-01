@@ -43,7 +43,7 @@ async function readPublicWorkbook(sheetId: string) {
   try {
     const response = await fetch(url, {
       credentials: "omit",
-      signal: AbortSignal.timeout(120_000),
+      signal: AbortSignal.timeout(300_000),
     });
     if (!response.ok) throw new Error(accessMessage);
     workbook = await response.blob();
