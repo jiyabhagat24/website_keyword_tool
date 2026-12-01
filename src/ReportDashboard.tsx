@@ -9,7 +9,7 @@ import {
   reportTrendMovers,
 } from "../keyword-report";
 import type { StrategicRead } from "./analysis-workflow";
-import { REGIONS, regionOf, type Region } from "./regions";
+import { placeSpread, REGIONS, regionOf, type Region } from "./regions";
 import ClusterPanel from "./ClusterPanel";
 import "./dashboard.css";
 
@@ -30,24 +30,6 @@ interface Row {
   intents: number[];
   sheetIntent: string;
 }
-
-const INTENT_MEANING: Record<string, string> = {
-  Branded: "names a tracked brand",
-  "Competitor brand": "names another brand",
-  Generic: "a plain product or category term",
-  "Best / Review": "looking for the best option or reviews",
-  "Price / Buy": "price, deals or buying online",
-  Question: "asking something, such as is it safe",
-  "How-to": "wants to learn how to use or do something",
-  Concern: "a skin or hair problem",
-  Ingredient: "an active ingredient",
-  Comparison: "comparing options",
-  Local: "near me or nearby",
-  Price: "price, cost or budget",
-  Doubt: "is it safe, side effects, worth it",
-  Usage: "how to use or apply it",
-  Recipe: "recipes",
-};
 
 const fmt = (value: number | null | undefined) =>
   value === null || value === undefined ? "—" : reportNumber.format(value);
@@ -492,7 +474,6 @@ export default function ReportDashboard({
       reportBrandRows(loc) as {
         brand: string;
         keywords: number;
-        volume: number;
         share: number | null;
       }[],
     [loc],
@@ -592,6 +573,16 @@ export default function ReportDashboard({
     ],
     [report],
   );
+  const spread = useMemo(
+    () =>
+      placeSpread(
+        report.locations.map((l) => ({
+          name: l.name,
+          keywords: [...l.keywords.values()] as unknown as Row[],
+        })),
+      ),
+    [report],
+  );
   const lines: { tag: string; text: ReactNode }[] = [];
   if (sorted[0]) {
     const [a, b] = sorted;
@@ -616,7 +607,7 @@ export default function ReportDashboard({
       text: (
         <>
           <b className="hl">{brandRows[0].brand}</b> holds{" "}
-          {fmt(brandRows[0].share)}% of branded search volume here, and{" "}
+          {fmt(brandRows[0].share)}% of branded keywords here, and{" "}
           {fmt(share(loc.branded, total))}% of all keywords name a brand.
         </>
       ),
@@ -771,16 +762,10 @@ export default function ReportDashboard({
       part: hasBrands ? (share(l.branded, l.keywords.size) ?? 0) : undefined,
     }));
   const concentration = report.locations
-    .filter((l) => l.cityState && l.cityState.volumeShare !== null)
+    .filter((l) => l.cityState && l.cityState.index !== null)
     .sort(
-      (a, b) =>
-        (b.cityState!.volumeShare as number) -
-        (a.cityState!.volumeShare as number),
+      (a, b) => (b.cityState!.index as number) - (a.cityState!.index as number),
     );
-  const intentList = [...intentCounts.entries()]
-    .filter(([name]) => name !== "No intent tag")
-    .sort((a, b) => b[1] - a[1]);
-  const noIntent = intentCounts.get("No intent tag") ?? 0;
 
   return (
     <section className="dash" aria-labelledby="report-title">
@@ -961,6 +946,7 @@ export default function ReportDashboard({
         place={loc.name}
         rows={rows}
         knownBrands={knownBrands}
+        spread={spread}
       />
 
       <div className="panel summary">
@@ -1069,21 +1055,20 @@ export default function ReportDashboard({
           </div>
           <p className="pdesc">
             Only the searches that name a brand. The leader is the default name
-            in the category, not simply the biggest advertiser. Volumes add
-            rounded values, so they are a guide.
+            in the category, not simply the biggest advertiser. Shares count
+            keywords, not search volume.
           </p>
           <div className="note">
             <b>Build note</b>
             Brand matches come from the brand list, the Sheet&apos;s Brand
-            column, or the AI labels. Shares add rounded volumes, so read them
-            as a guide.
+            column, or the AI labels. Shares count keywords.
           </div>
           {brandRows.length ? (
             <Bars
               accent="var(--s2)"
               items={brandRows.slice(0, 10).map((b) => ({
                 label: b.brand,
-                value: b.volume,
+                value: b.keywords,
                 display: fmt(b.share) + "%",
               }))}
             />
@@ -1112,36 +1097,6 @@ export default function ReportDashboard({
       <div className="grid">
         <div className="panel">
           <div className="phead">
-            <h3>What they are asking for</h3>
-            <span className="meta">
-              {fmt(share(noIntent, total))}% carries no intent
-            </span>
-          </div>
-          <p className="pdesc">
-            Shares use all keywords in this market. A keyword can match multiple
-            intents.
-          </p>
-          {intentList.length ? (
-            <Bars
-              items={intentList.map(([name, n]) => ({
-                label: name,
-                value: n,
-                display: fmt(share(n, total)) + "%",
-              }))}
-            />
-          ) : (
-            <p className="pdesc">No keyword carries a clear intent here.</p>
-          )}
-          <div className="legend">
-            {intentList.slice(0, 6).map(([name]) => (
-              <span key={name}>
-                <b>{name}</b> {INTENT_MEANING[name] ?? ""}
-              </span>
-            ))}
-          </div>
-        </div>
-        <div className="panel">
-          <div className="phead">
             <h3>Demand by market</h3>
             <span className="meta">
               top 16 places{region ? " in " + region : ""}, brand share marked
@@ -1162,20 +1117,20 @@ export default function ReportDashboard({
         <div className="panel">
           <div className="phead">
             <h3>How concentrated each state is</h3>
-            <span className="meta">city demand as a share of its state</span>
+            <span className="meta">
+              city searches against its state, typical keyword
+            </span>
           </div>
           <p className="pdesc">
-            A high number means one city is the whole state and a single media
-            buy covers it. A low number means the demand sits in towns beyond
-            the metro.
+            For the middle keyword, the city's searches as a percent of the
+            state's. A high number means demand is concentrated in the city.
           </p>
           <Bars
             accent="var(--s2)"
             items={concentration.map((l) => ({
               label: `${l.name} · ${l.cityState!.name}`,
-              value: l.cityState!.volumeShare as number,
-              display:
-                fmt(share(l.cityState!.volumeShare as number, 100)) + "%",
+              value: l.cityState!.index as number,
+              display: fmt(share(l.cityState!.index as number, 100)) + "%",
             }))}
           />
         </div>

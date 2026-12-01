@@ -1,6 +1,6 @@
 import { reportPlaceSummary, reportBuild } from "../keyword-report";
 import { clusterSheet, loadClientBrands, type KeywordRow } from "./clusters";
-import { regionOf } from "./regions";
+import { placeSpread, regionOf, SPREAD_HEADER, spreadCells } from "./regions";
 
 type Report = ReturnType<typeof reportBuild>;
 
@@ -18,14 +18,15 @@ export async function savePlaceSummary(
     i === 0 ? "Region" : (regionOf(String(row[0])) ?? ""),
     ...row.slice(1),
   ]);
-  const clusters = clusterSheet(
-    report.locations.map((location) => ({
-      name: location.name,
-      keywords: location.keywords.values() as Iterable<KeywordRow>,
-    })),
-    loadClientBrands(),
-    report.brands,
-  );
+  const locations = report.locations.map((location) => ({
+    name: location.name,
+    keywords: [...location.keywords.values()] as KeywordRow[],
+  }));
+  const spread = placeSpread(locations);
+  const clusters = clusterSheet(locations, loadClientBrands(), report.brands, {
+    header: SPREAD_HEADER,
+    cells: (keyword) => spreadCells(spread, keyword),
+  });
   const places = await writeTab(sheetId, "Place Summary", rows);
   const keywords = await writeTab(sheetId, "Clusters", clusters);
   return `Saved ${places} places to "Place Summary" and ${keywords} keywords to "Clusters".`;

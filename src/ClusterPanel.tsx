@@ -5,21 +5,28 @@ import {
   CLUSTERS,
   clusterOf,
   loadClientBrands,
-  regionTag,
   SHEET_HEADER,
   sheetRow,
   storeClientBrands,
   type KeywordRow,
 } from "./clusters";
+import {
+  SPREAD_HEADER,
+  spreadCells,
+  spreadText,
+  type placeSpread,
+} from "./regions";
 
 export default function ClusterPanel({
   place,
   rows,
   knownBrands,
+  spread,
 }: {
   place: string;
   rows: KeywordRow[];
   knownBrands: string[];
+  spread: ReturnType<typeof placeSpread>;
 }) {
   const [client, setClient] = useState(loadClientBrands);
   const tag = useMemo(
@@ -42,8 +49,11 @@ export default function ClusterPanel({
 
   function download() {
     const csv = reportSafeCsv([
-      SHEET_HEADER,
-      ...sorted.map((row) => sheetRow(row, tag)),
+      [...SHEET_HEADER, ...SPREAD_HEADER],
+      ...sorted.map((row) => [
+        ...sheetRow(row, tag),
+        ...spreadCells(spread, row.keyword),
+      ]),
     ]);
     const link = document.createElement("a");
     link.href = URL.createObjectURL(new Blob(["﻿", csv], { type: "text/csv" }));
@@ -129,7 +139,7 @@ export default function ClusterPanel({
                 <th>Searches</th>
                 <th>Competition</th>
                 <th>Brand</th>
-                <th>Region</th>
+                <th>Searched in (share of each region's places)</th>
               </tr>
             </thead>
             <tbody>
@@ -144,7 +154,7 @@ export default function ClusterPanel({
                     </td>
                     <td className="num">{row.competition ?? ""}</td>
                     <td>{tag(row.keyword, row.brandName).brands}</td>
-                    <td>{regionTag(row.keyword)}</td>
+                    <td>{spreadText(spread(row.keyword).percents)}</td>
                   </tr>
                 ))}
             </tbody>

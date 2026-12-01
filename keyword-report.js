@@ -240,10 +240,7 @@ function reportReadLocation(name, rows, getTags) {
   const buckets = new Set();
   let maxVolume = null;
   let branded = 0;
-  let reportedVolume = 0;
-  let brandedVolume = 0;
   const intentCounts = reportIntents.map(() => 0);
-  const intentVolumes = reportIntents.map(() => 0);
   /** @type {Map<string, {keywords: number, volume: number, monthlyRatios: number[][]}>} */
   const brandStats = new Map();
   for (const row of records) {
@@ -281,26 +278,21 @@ function reportReadLocation(name, rows, getTags) {
     quadrants[quadrant]++;
     buckets.add(volume);
     maxVolume = Math.max(maxVolume ?? 0, volume);
-    reportedVolume += volume;
     for (const intent of tags.intents) {
       intentCounts[intent]++;
-      intentVolumes[intent] += volume;
     }
     const ratios = monthly.map((value) =>
       baseVolume && value !== null ? (100 * value) / baseVolume : null,
     );
     if (tags.brand === "Branded" || tags.brand === "Competitor brand") {
       branded++;
-      brandedVolume += volume;
     }
     if (tags.brandName) {
       const stat = brandStats.get(tags.brandName) ?? {
         keywords: 0,
-        volume: 0,
         monthlyRatios: monthLabels.map(() => []),
       };
       stat.keywords++;
-      stat.volume += volume;
       ratios.forEach((ratio, index) => {
         if (ratio !== null) stat.monthlyRatios[index].push(ratio);
       });
@@ -341,14 +333,11 @@ function reportReadLocation(name, rows, getTags) {
     quadrants,
     seedHits: 0,
     cityState:
-      /** @type {{name: string, index: number | null, volumeShare: number | null, pairs: number} | null} */ (
+      /** @type {{name: string, index: number | null, pairs: number} | null} */ (
         null
       ),
     buckets: buckets.size,
     maxVolume,
-    reportedVolume,
-    brandedVolume,
-    intentVolumes,
     monthLabels,
     baselineLabel: monthLabels[baseIndex] ?? null,
     seasonality,
@@ -586,19 +575,14 @@ function reportBuild(
     const state = byLocation.get(reportNormalize(stateName));
     if (!state) continue;
     const ratios = [];
-    let matchedCityVolume = 0;
-    let matchedStateVolume = 0;
     for (const [keyword, row] of location.keywords) {
       const stateRow = state.keywords.get(keyword);
       if (!stateRow) continue;
       ratios.push((100 * row.volume) / stateRow.volume);
-      matchedCityVolume += row.volume;
-      matchedStateVolume += stateRow.volume;
     }
     location.cityState = {
       name: state.name,
       index: reportMedian(ratios),
-      volumeShare: reportPercent(matchedCityVolume, matchedStateVolume),
       pairs: ratios.length,
     };
   }
@@ -643,17 +627,16 @@ function reportBuild(
  */
 function reportBrandRows(location) {
   const total = [...location.brandStats.values()].reduce(
-    (sum, stat) => sum + stat.volume,
+    (sum, stat) => sum + stat.keywords,
     0,
   );
   return [...location.brandStats.entries()]
     .map(([brand, stat]) => ({
       brand,
       keywords: stat.keywords,
-      volume: stat.volume,
-      share: reportPercent(stat.volume, total),
+      share: reportPercent(stat.keywords, total),
     }))
-    .sort((a, b) => b.volume - a.volume || a.brand.localeCompare(b.brand));
+    .sort((a, b) => b.keywords - a.keywords || a.brand.localeCompare(b.brand));
 }
 
 /** @param {{brand: string, sheetIntent?: string, intents: number[]}} row */
@@ -692,15 +675,6 @@ function reportClassification(location) {
     count,
     share: reportPercent(count, location.keywords.size),
   }));
-}
-
-function reportVolumeShares(location) {
-  return {
-    branded: reportPercent(location.brandedVolume, location.reportedVolume),
-    intents: location.intentVolumes.map((volume) =>
-      reportPercent(volume, location.reportedVolume),
-    ),
-  };
 }
 
 /** @param {ReturnType<typeof reportReadLocation>} location */
@@ -809,7 +783,7 @@ function reportFacts(report, selectedLocation) {
     ),
   });
   return {
-    note: "Google rounds search volumes. Keyword shares use counts. Reported volume shares are indicative, use rounded values and can overlap for intent tags. Bids are INR estimates. Trend indices use a baseline of 100.",
+    note: "Google rounds search volumes. All shares count keywords; search volume is never added. Bids are INR estimates. Trend indices use a baseline of 100.",
     totals: {
       locations: report.locations.length,
       distinctKeywordsWithDemand: report.unique,
@@ -830,7 +804,7 @@ function reportFacts(report, selectedLocation) {
       ...shares(home),
       topBrands: reportBrandRows(home)
         .slice(0, 10)
-        .map(({ brand, keywords, volume }) => ({ brand, keywords, volume })),
+        .map(({ brand, keywords }) => ({ brand, keywords })),
       seasonality: home.seasonality
         .filter((m) => m.index !== null)
         .map((m) => ({ month: m.label, index: round(m.index) })),
@@ -896,21 +870,11 @@ function reportFacts(report, selectedLocation) {
         }
       : undefined,
     topLocations: report.locations.slice(0, 12).map((location) => {
-      const volumeShares = reportVolumeShares(location);
       return {
         name: location.name,
         keywordsWithDemand: location.keywords.size,
         peakVolume: location.maxVolume,
         ...shares(location),
-        reportedVolumeShare: {
-          branded: report.hasBrandLabels ? round(volumeShares.branded) : null,
-          ...Object.fromEntries(
-            volumeShares.intents.map((share, i) => [
-              reportIntents[i][0],
-              round(share),
-            ]),
-          ),
-        },
         topBrand: reportBrandRows(location)[0]?.brand ?? null,
       };
     }),
@@ -923,7 +887,6 @@ function reportFacts(report, selectedLocation) {
         city: location.name,
         state: location.cityState.name,
         medianCityToStateVolumePct: round(location.cityState.index),
-        matchedCityToStateVolumePct: round(location.cityState.volumeShare),
       })),
     brandsNotFoundInAnyLocation: report.absentBrands,
   };
@@ -1017,24 +980,9 @@ function reportExportRows(report) {
     ),
     [],
     [
-      "Location",
-      "Branded share of reported volume (%)",
-      ...reportIntents.map(([name]) => `${name} share of reported volume (%)`),
-    ],
-    ...report.locations.map((location) => {
-      const shares = reportVolumeShares(location);
-      return [
-        location.name,
-        report.hasBrandLabels ? fmt(shares.branded) : "",
-        ...shares.intents.map(fmt),
-      ];
-    }),
-    [],
-    [
       "City",
       "State",
       "Median city-to-state volume ratio (%)",
-      "City/state reported volume ratio on matched keywords (%)",
       "Matched keywords",
     ],
     ...report.locations
@@ -1043,7 +991,6 @@ function reportExportRows(report) {
         location.name,
         location.cityState.name,
         fmt(location.cityState.index),
-        fmt(location.cityState.volumeShare),
         location.cityState.pairs,
       ]),
     ...(report.hasBrandLabels
@@ -1053,8 +1000,7 @@ function reportExportRows(report) {
             "Brand",
             "Location",
             "Keywords",
-            "Indicative volume",
-            "Share of branded volume (%)",
+            "Share of branded keywords (%)",
             "Peak month",
             "Peak index",
             "Baseline month",
@@ -1066,7 +1012,6 @@ function reportExportRows(report) {
                 row.brand,
                 location.name,
                 row.keywords,
-                row.volume,
                 fmt(row.share),
                 peak?.label,
                 peak ? fmt(peak.index) : "",
@@ -1179,10 +1124,10 @@ function reportPlaceSummary(report) {
     "Generic %",
     ...reportPlaceIntents.map((name) => name + " %"),
     "Top brand",
-    "Top brand share of branded searches %",
+    "Top brand share of branded keywords %",
     "Latest month vs first month %",
     "Peak month",
-    "City share of its state %",
+    "City vs state, median keyword %",
   ];
   const rows = report.locations.map((loc) => {
     const keywords = [...loc.keywords.values()];
@@ -1239,8 +1184,8 @@ function reportPlaceSummary(report) {
         : Number(brands[0].share.toFixed(1)),
       latest ? Number((latest.index - 100).toFixed(1)) : "",
       peak?.label ?? "",
-      loc.cityState && loc.cityState.volumeShare !== null
-        ? Number(loc.cityState.volumeShare.toFixed(1))
+      loc.cityState && loc.cityState.index !== null
+        ? Number(loc.cityState.index.toFixed(1))
         : "",
     ];
   });
@@ -1254,7 +1199,6 @@ export {
   reportClassification,
   reportKeywordCategories,
   reportKeywordIntents,
-  reportVolumeShares,
   reportOpportunities,
   reportTrendMovers,
   reportPeak,
