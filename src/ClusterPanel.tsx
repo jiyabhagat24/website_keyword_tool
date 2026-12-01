@@ -84,6 +84,19 @@ export default function ClusterPanel({
       : "",
   };
   const shown = tagged.filter((row) => matchesTags(row, active));
+  // Worked out again only when the keywords or filters change, not on every cluster click.
+  const clusterRegions = useMemo(
+    () =>
+      new Map(
+        CLUSTERS.map((name) => {
+          const keywords = shown
+            .filter((row) => row.cluster === name)
+            .map((row) => row.keyword);
+          return [name, spreadText(spread(keywords).percents)];
+        }),
+      ),
+    [tagged, spread, active.brand, active.region, active.language],
+  );
   const filtering = Boolean(active.brand || active.region || active.language);
   const noBrand = tagged.filter((row) => !row.brands).length;
   const percent = (part: number, whole: number) =>
@@ -198,6 +211,7 @@ export default function ClusterPanel({
               <th>Keywords</th>
               <th>Share</th>
               <th>Low competition</th>
+              <th>Where it is searched (regions total 100%)</th>
             </tr>
           </thead>
           <tbody>
@@ -221,6 +235,7 @@ export default function ClusterPanel({
                   <td className="num">{list.length}</td>
                   <td className="num">{percent(list.length, shown.length)}</td>
                   <td className="num">{low}</td>
+                  <td>{clusterRegions.get(name)}</td>
                 </tr>
               );
             })}
