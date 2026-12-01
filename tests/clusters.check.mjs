@@ -103,4 +103,11 @@ assert.deepEqual(spread("serum").names, ["Kerala", "Punjab"]);
 // North, East, West, South, Central, North-East; "" means no such places in the sheet.
 assert.deepEqual(spread("serum").percents, [100, "", "", 50, "", ""]);
 assert.equal(spreadText(spread("serum").percents), "North 100%, South 50%");
+for (const [keyword, cluster] of [
+  ["एयर फ्रायर की कीमत", "Pricing and deal"],
+  ["एयर फ्रायर कैसे चलाएं", "How to use and after purchase"],
+  ["wakefit vs sleepyhead mattress price", "Comparison"],
+])
+  assert.equal(clusterOf(keyword), cluster, keyword);
+assert.equal(languageTag("air fryer ke fayde"), "Hindi (English letters)");
 console.log("clusters ok");

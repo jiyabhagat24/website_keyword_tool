@@ -62,8 +62,21 @@ export const CLUSTERS = [
   "Where to buy",
 ];
 
+// Devanagari has no \b word edges, so Hindi words are swapped for the English cue first.
+const HINDI: [RegExp, string][] = [
+  [/बनाम/g, " vs "],
+  [/कीमत|क़ीमत|दाम|सस्ता|सस्ती/g, " price "],
+  [/रिव्यू|समीक्षा/g, " review "],
+  [/सबसे अच्छा|सबसे अच्छी|बेस्ट/g, " best "],
+  [/नुकसान/g, " side effects "],
+  [/कैसे/g, " how to "],
+];
+
 export function clusterOf(keyword: string): string {
-  const text = keyword.toLowerCase();
+  const text = HINDI.reduce(
+    (value, [hindi, english]) => value.replace(hindi, english),
+    keyword.toLowerCase(),
+  ).trim();
   return RULES.find(([, rule]) => rule.test(text))?.[0] ?? CORE;
 }
 
@@ -90,7 +103,7 @@ export function languageTag(keyword: string): string {
   const script = SCRIPTS.find(([, rule]) => rule.test(keyword));
   if (script) return script[0] + " script";
   // shortcut: spots Hindi typed in English letters by a few common words only; use a language model if this matters.
-  return /\b(kaise|kya|ke liye|wala|wali|sasta|kimat|keemat|daam|accha|acha)\b/i.test(
+  return /\b(kaise|kya|ke liye|wala|wali|sasta|sasti|kimat|keemat|daam|accha|acha|achha|sabse|konsa|kaun ?sa|ka|ki|ke|hai|nuksan|fayde|tarika)\b/i.test(
     keyword,
   )
     ? "Hindi (English letters)"
@@ -168,8 +181,8 @@ export const SHEET_HEADER = [
   "Competition",
   "Cluster",
   "Brand tag",
+  "Region tag",
   "Brand side",
-  "Place in keyword",
   "Language",
 ];
 
@@ -181,8 +194,8 @@ export function sheetRow(row: KeywordRow, tag: ReturnType<typeof brandTagger>) {
     row.competition ?? "",
     clusterOf(row.keyword),
     brands,
-    side,
     regionTag(row.keyword),
+    side,
     languageTag(row.keyword),
   ];
 }

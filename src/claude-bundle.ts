@@ -81,25 +81,13 @@ export function keywordRows(report: Report, locations = report.locations) {
 
 function brandRows(report: Report) {
   return [
-    [
-      "Brand",
-      "Location",
-      "Keywords",
-      "Indicative volume",
-      "Share of branded volume (%)",
-    ],
+    ["Brand", "Location", "Keywords", "Share of branded keywords (%)"],
     ...report.locations.flatMap((location) =>
       reportBrandRows(location).map(
-        (row: {
-          brand: string;
-          keywords: number;
-          volume: number;
-          share: number | null;
-        }) => [
+        (row: { brand: string; keywords: number; share: number | null }) => [
           row.brand,
           location.name,
           row.keywords,
-          row.volume,
           row.share === null ? "" : Number(row.share.toFixed(1)),
         ],
       ),
@@ -141,10 +129,9 @@ function readme(
       location.topBrand,
     ]);
   const topBrands = (national?.topBrands ?? []).map(
-    (brand: { brand: string; keywords: number; volume: number }) => [
+    (brand: { brand: string; keywords: number }) => [
       brand.brand,
       brand.keywords,
-      brand.volume,
     ],
   );
   const sections = [
@@ -190,7 +177,7 @@ function readme(
     list([
       "`keywords_all_locations.csv`: every keyword in every location, one row each, with volume, competition, bids (INR), tags and the monthly volumes. This is the full dataset.",
       "`locations_summary.csv`: per-location counts, tiers, competition groups, intent shares, city-to-state ratios and seasonality (several tables in one file).",
-      "`brands_by_location.csv`: brand keyword counts and indicative volume per location (only when a brand list was supplied).",
+      "`brands_by_location.csv`: brand keyword counts and shares per location (only when a brand list was supplied).",
       "`facts.json`: the calculated facts sent to the AI strategic read, including selected keyword examples.",
       "`strategic_read.md`: the AI hypotheses, only when the user generated them.",
     ]),
@@ -213,8 +200,8 @@ function readme(
     "",
     "## 4. Rules for using the data",
     list([
-      "Google rounds volume into buckets, so many keywords share one value. Never add volume across keywords and call it demand. Use tiers, counts and distinct buckets. Brand and share volumes in these files add rounded values and are only indicative.",
-      "Intent shares use keyword counts. Reported volume shares are a different measure and tags can overlap.",
+      "Google rounds volume into buckets, so many keywords share one value. Never add volume across keywords and call it demand. Use tiers, counts and distinct buckets.",
+      "Intent shares use keyword counts. Tags can overlap.",
       "Bids are what advertisers are willing to pay, not what they pay.",
       "This is search demand, not sales. It has no YouTube or Instagram data.",
       "Keep calculated facts and hypotheses apart in anything you write. Label every hypothesis.",
@@ -268,9 +255,9 @@ function readme(
       topLocations,
     ),
     "",
-    "### Top brands nationally (indicative volume)",
+    "### Top brands nationally (by keyword count)",
     topBrands.length
-      ? table(["Brand", "Keywords", "Indicative volume"], topBrands)
+      ? table(["Brand", "Keywords"], topBrands)
       : "No brand list supplied.",
     "",
     "### Locations with no or one keyword",
