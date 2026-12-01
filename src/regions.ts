@@ -98,30 +98,42 @@ export const SPREAD_HEADER = [
 ];
 
 /**
- * Where each keyword is searched. A region's percentage is the share of that
- * region's places in the sheet that have the keyword. Volumes are never added.
+ * Where each keyword is searched, split across regions so the shares total 100.
+ * It counts the places that have the keyword; volumes are never added.
  */
 export function placeSpread(
   places: { name: string; keywords: Iterable<{ keyword: string }> }[],
 ) {
-  const total = new Map<Region, number>();
+  const present = new Set<Region>();
   const seen = new Map<string, string[]>();
   for (const place of places) {
     const region = regionOf(place.name);
     // India and unknown tab names belong to no region.
     if (!region) continue;
-    total.set(region, (total.get(region) ?? 0) + 1);
+    present.add(region);
     for (const { keyword } of place.keywords)
       seen.set(keyword, [...(seen.get(keyword) ?? []), place.name]);
   }
   return (keyword: string) => {
     const names = seen.get(keyword) ?? [];
-    const percents = REGIONS.map((region) => {
-      const all = total.get(region);
-      if (!all) return "";
-      const hit = names.filter((name) => regionOf(name) === region).length;
-      return Math.round((hit / all) * 100);
-    });
+    const exact = REGIONS.map((region) =>
+      names.length
+        ? (100 * names.filter((name) => regionOf(name) === region).length) /
+          names.length
+        : 0,
+    );
+    // Round down, then give the spare points to the largest remainders: the total stays 100.
+    const rounded = exact.map(Math.floor);
+    const spare = names.length ? 100 - rounded.reduce((a, b) => a + b, 0) : 0;
+    exact
+      .map((value, i) => [value - rounded[i], i])
+      .sort((a, b) => b[0] - a[0])
+      .slice(0, spare)
+      .forEach(([, i]) => rounded[i]++);
+    // "" means the sheet has no places in that region.
+    const percents = REGIONS.map((region, i) =>
+      present.has(region) ? rounded[i] : "",
+    );
     return { names, percents };
   };
 }

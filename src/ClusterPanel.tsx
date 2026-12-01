@@ -236,7 +236,7 @@ export default function ClusterPanel({
                 <th>Searches</th>
                 <th>Competition</th>
                 <th>Tags</th>
-                <th>Searched in (share of each region's places)</th>
+                <th>Where it is searched (regions total 100%)</th>
               </tr>
             </thead>
             <tbody>
