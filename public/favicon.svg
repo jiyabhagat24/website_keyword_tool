@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <rect width="64" height="64" rx="14" fill="#191b1d"/>
+  <defs>
+    <linearGradient id="sun" gradientUnits="userSpaceOnUse" x1="8" x2="56" y1="0" y2="0">
+      <stop offset="0" stop-color="#ffc52e"/>
+      <stop offset="1" stop-color="#f28532"/>
+    </linearGradient>
+  </defs>
+  <!-- The connected rings from the TheBoredMonkey logo, pulled together to fit a square. -->
+  <g fill="none" stroke="url(#sun)">
+    <path d="M18 33V14h28v19" stroke-width="5"/>
+    <circle cx="18" cy="42" r="8.5" stroke-width="6.5"/>
+    <circle cx="46" cy="42" r="8.5" stroke-width="6.5"/>
+  </g>
+</svg>
