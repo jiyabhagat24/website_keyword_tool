@@ -776,7 +776,7 @@ export default function ReportDashboard({
         <div className="bar-in">
           <div className="brand">
             <h2 id="report-title" tabIndex={-1} ref={headingRef}>
-              Keyword report
+              Search Demand Monitor
               <span className="place"> · {loc.name}</span>
             </h2>
             <span className="sub">
