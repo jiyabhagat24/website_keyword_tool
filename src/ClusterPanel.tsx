@@ -4,8 +4,7 @@ import {
   type brandTagger,
   CLUSTERS,
   clusterOf,
-  familyColor,
-  INTENT_FAMILIES,
+  clusterColor,
   languageTag,
   matchesTags,
   regionTag,
@@ -132,14 +131,6 @@ export default function ClusterPanel({
           ? ` ${percent(noBrand, tagged.length)} of keywords name no brand.`
           : " No brand names are known yet, so brand tags are empty."}
       </p>
-      <div className="key">
-        {INTENT_FAMILIES.map((family, i) => (
-          <span key={family.name}>
-            <i style={{ background: `var(--i${i + 1})` }} />
-            {family.name}
-          </span>
-        ))}
-      </div>
       <div className="ctrls">
         <div className="field">
           <label htmlFor="tag-brand">Brand tag</label>
@@ -224,7 +215,7 @@ export default function ClusterPanel({
                     >
                       <i
                         className="fam"
-                        style={{ background: familyColor(name) }}
+                        style={{ background: clusterColor(name) }}
                       />
                       {name}
                     </button>
@@ -245,10 +236,11 @@ export default function ClusterPanel({
             <thead>
               <tr>
                 <th>
-                  <span className="badge" style={{ color: familyColor(open) }}>
-                    {open}
-                  </span>{" "}
-                  top 50 keywords
+                  <i
+                    className="fam"
+                    style={{ background: clusterColor(open) }}
+                  />
+                  {open}: top 50 keywords
                 </th>
                 <th>Searches</th>
                 <th>Competition</th>

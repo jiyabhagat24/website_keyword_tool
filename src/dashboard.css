@@ -25,11 +25,17 @@
   --b3: #8b5cf6;
   --b4: #c48a00;
   --b5: #c2417f;
-  --i1: #3b5bdb;
-  --i2: #c48a00;
-  --i3: #17724a;
-  --i4: #8b5cf6;
-  --i5: #c60d60;
+  --c1: #8a8178;
+  --c2: #17724a;
+  --c3: #c48a00;
+  --c4: #3b5bdb;
+  --c5: #d65fb0;
+  --c6: #6f8f00;
+  --c7: #8b5cf6;
+  --c8: #0f9d8a;
+  --c9: #c60d60;
+  --c10: #4aa3df;
+  --c11: #8a3b12;
   --shadow: 0 2px 8px rgba(25, 27, 29, 0.06);
   --font: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
   --display: "Sora", "Inter", sans-serif;
@@ -791,12 +797,6 @@
 }
 .dash .share .donut-wrap {
   margin-top: 16px;
-}
-.dash .share-legend small {
-  display: block;
-  font-size: 11px;
-  color: var(--ink-3);
-  line-height: 1.4;
 }
 .dash .seg {
   display: inline-flex;
