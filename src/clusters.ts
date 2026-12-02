@@ -62,27 +62,9 @@ export const CLUSTERS = [
   "Where to buy",
 ];
 
-/** Five intent colours for the eleven clusters; --i1..--i5 are defined in dashboard.css. */
-export const INTENT_FAMILIES = [
-  { name: "Browse", clusters: [CORE, "Spec and variant"] },
-  {
-    name: "Choose",
-    clusters: ["Ranking and recommendation", "Review and proof", "Comparison"],
-  },
-  { name: "Price and buy", clusters: ["Pricing and deal", "Where to buy"] },
-  {
-    name: "Questions",
-    clusters: ["Doubt and objection", "How to use and after purchase"],
-  },
-  { name: "Need", clusters: ["Problem", "Solution and use case"] },
-];
-export const familyOf = (cluster: string) =>
-  Math.max(
-    0,
-    INTENT_FAMILIES.findIndex((family) => family.clusters.includes(cluster)),
-  );
-export const familyColor = (cluster: string) =>
-  `var(--i${familyOf(cluster) + 1})`;
+/** One colour per cluster; --c1..--c11 are defined in dashboard.css, in CLUSTERS order. */
+export const clusterColor = (cluster: string) =>
+  `var(--c${CLUSTERS.indexOf(cluster) + 1})`;
 
 // Devanagari has no \b word edges, so Hindi words are swapped for the English cue first.
 const HINDI: [RegExp, string][] = [

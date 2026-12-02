@@ -1,8 +1,8 @@
 import { useMemo, useState } from "react";
 import {
+  clusterColor,
   clusterOf,
-  familyOf,
-  INTENT_FAMILIES,
+  CLUSTERS,
   storeClientBrands,
   type brandTagger,
 } from "./clusters";
@@ -18,7 +18,7 @@ interface Facts {
   brands: string[];
   client: boolean;
   competitor: boolean;
-  family: number;
+  cluster: string;
 }
 type BrandOption = { name: string; color: string; client: boolean };
 
@@ -85,10 +85,10 @@ function seriesFor(measure: Measure, brands: BrandOption[]): Series[] {
       },
     ];
   if (measure === "intent")
-    return INTENT_FAMILIES.map((family, i) => ({
-      name: family.name,
-      color: `var(--i${i + 1})`,
-      count: (f: Facts) => (f.family === i ? 1 : 0),
+    return CLUSTERS.map((name) => ({
+      name,
+      color: clusterColor(name),
+      count: (f: Facts) => (f.cluster === name ? 1 : 0),
     }));
   return brands.map((b) => ({
     name: b.name,
@@ -174,25 +174,14 @@ function Donut({
   );
 }
 
-function Legend({
-  series,
-  values,
-  notes,
-}: {
-  series: Series[];
-  values: number[];
-  notes?: string[];
-}) {
+function Legend({ series, values }: { series: Series[]; values: number[] }) {
   const pct = shares(values);
   return (
     <div className="share-legend">
       {series.map((s, i) => (
         <div key={s.name}>
           <i style={{ background: s.color }} />
-          <span>
-            {s.name}
-            {notes?.[i] && <small>{notes[i]}</small>}
-          </span>
+          <span>{s.name}</span>
           <span className="mono">{fmt(values[i])}</span>
           <b>{label(values[i], pct[i])}</b>
         </div>
@@ -261,7 +250,7 @@ export default function ShareCompare({
           brands: brands ? brands.split(", ") : [],
           client: side.includes("Client"),
           competitor: side.includes("Competitor"),
-          family: familyOf(clusterOf(row.keyword)),
+          cluster: clusterOf(row.keyword),
         });
       }
     return map;
@@ -446,7 +435,7 @@ export default function ShareCompare({
             </div>
             <div className="field">
               <label htmlFor="client-brands">
-                Your client&apos;s brand names
+                Your client&apos;s brand names (separate spellings with commas)
               </label>
               <input
                 id="client-brands"
@@ -486,7 +475,7 @@ export default function ShareCompare({
               <h3>Keyword intent</h3>
               <p className="pdesc">
                 What people want when they search, across all places. Each
-                keyword has one intent.
+                keyword has one cluster.
               </p>
             </div>
           </div>
@@ -496,13 +485,7 @@ export default function ShareCompare({
               values={intentValues}
               caption="keywords"
             />
-            <Legend
-              series={intentSeries}
-              values={intentValues}
-              notes={INTENT_FAMILIES.map((f) =>
-                f.clusters.map((c) => c.replace(" (Generic)", "")).join(", "),
-              )}
-            />
+            <Legend series={intentSeries} values={intentValues} />
           </div>
         </div>
       </div>
