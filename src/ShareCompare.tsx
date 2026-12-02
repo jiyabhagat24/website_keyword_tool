@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, type PointerEvent } from "react";
 import {
   clusterColor,
   clusterOf,
@@ -57,13 +57,25 @@ export function shares(values: number[]) {
 const label = (value: number, pct: number) =>
   (value && !pct ? "<1" : pct) + "%";
 
-function seriesFor(measure: Measure, brands: BrandOption[]): Series[] {
+function seriesFor(
+  measure: Measure,
+  brands: BrandOption[],
+  all: BrandOption[] = [],
+): Series[] {
+  // Each keyword lands in exactly one slice, so the pie still totals 100%.
+  const only = (f: Facts) =>
+    f.brands.length === 1 && all.some((b) => b.name === f.brands[0]);
   if (measure === "generic")
     return [
+      ...all.map((b) => ({
+        name: b.name,
+        color: b.color,
+        count: (f: Facts) => (only(f) && f.brands[0] === b.name ? 1 : 0),
+      })),
       {
-        name: "Names a brand",
-        color: "var(--branded)",
-        count: (f) => (f.brands.length ? 1 : 0),
+        name: "Several or other brands",
+        color: "var(--b-more)",
+        count: (f) => (f.brands.length && !only(f) ? 1 : 0),
       },
       {
         name: "Generic",
@@ -110,67 +122,91 @@ function Donut({
 }) {
   const total = values.reduce((a, b) => a + b, 0);
   const pct = shares(values);
+  const [tip, setTip] = useState<{ i: number; x: number; y: number } | null>(
+    null,
+  );
+  const show = (i: number) => (e: PointerEvent<SVGElement>) => {
+    const box = e.currentTarget.ownerSVGElement!.getBoundingClientRect();
+    setTip({ i, x: e.clientX - box.left, y: e.clientY - box.top });
+  };
+  const hover = (i: number) => ({
+    onPointerMove: show(i),
+    onPointerDown: show(i),
+    onPointerLeave: () => setTip(null),
+  });
   let angle = -Math.PI / 2;
   const point = (r: number, a: number) =>
     `${(100 + r * Math.cos(a)).toFixed(2)} ${(100 + r * Math.sin(a)).toFixed(2)}`;
+  const tipped = tip && values[tip.i] ? tip : null;
   return (
-    <svg
-      className={"donut" + (small ? " small" : "")}
-      viewBox="0 0 200 200"
-      role="img"
-      aria-label={`${caption}: ${series.map((s, i) => `${s.name} ${label(values[i], pct[i])}`).join(", ")}`}
-    >
-      {total === 0 && (
-        <circle cx="100" cy="100" r="75.5" className="donut-empty" />
-      )}
-      {values.map((value, i) => {
-        if (!value) return null;
-        const title = (
-          <title>{`${series[i].name}: ${label(value, pct[i])} (${fmt(value)} keywords)`}</title>
-        );
-        // A single full slice cannot be drawn as an arc.
-        if (value === total)
-          return (
-            <circle
-              key={i}
-              cx="100"
-              cy="100"
-              r="75.5"
-              fill="none"
-              style={{ stroke: series[i].color, strokeWidth: 35 }}
-            >
-              {title}
-            </circle>
-          );
-        const end = angle + (value / total) * 2 * Math.PI;
-        const big = end - angle > Math.PI ? 1 : 0;
-        const d = `M${point(93, angle)}A93 93 0 ${big} 1 ${point(93, end)}L${point(58, end)}A58 58 0 ${big} 0 ${point(58, angle)}Z`;
-        angle = end;
-        return (
-          <path
-            key={i}
-            className="slice"
-            d={d}
-            style={{ fill: series[i].color }}
-          >
-            {title}
-          </path>
-        );
-      })}
-      <text
-        x="100"
-        y={small ? 110 : 104}
-        textAnchor="middle"
-        className="donut-num"
+    <div className="donut-box">
+      <svg
+        className={"donut" + (small ? " small" : "")}
+        viewBox="0 0 200 200"
+        role="img"
+        aria-label={`${caption}: ${series.map((s, i) => `${s.name} ${label(values[i], pct[i])}`).join(", ")}`}
       >
-        {fmt(total)}
-      </text>
-      {!small && (
-        <text x="100" y="124" textAnchor="middle" className="donut-cap">
-          {caption}
+        {total === 0 && (
+          <circle cx="100" cy="100" r="75.5" className="donut-empty" />
+        )}
+        {values.map((value, i) => {
+          if (!value) return null;
+          // A single full slice cannot be drawn as an arc.
+          if (value === total)
+            return (
+              <circle
+                key={i}
+                cx="100"
+                cy="100"
+                r="75.5"
+                fill="none"
+                style={{ stroke: series[i].color, strokeWidth: 35 }}
+                {...hover(i)}
+              />
+            );
+          const end = angle + (value / total) * 2 * Math.PI;
+          const big = end - angle > Math.PI ? 1 : 0;
+          const d = `M${point(93, angle)}A93 93 0 ${big} 1 ${point(93, end)}L${point(58, end)}A58 58 0 ${big} 0 ${point(58, angle)}Z`;
+          angle = end;
+          return (
+            <path
+              key={i}
+              className="slice"
+              d={d}
+              style={{ fill: series[i].color }}
+              {...hover(i)}
+            />
+          );
+        })}
+        <text
+          x="100"
+          y={small ? 110 : 104}
+          textAnchor="middle"
+          className="donut-num"
+        >
+          {fmt(total)}
         </text>
+        {!small && (
+          <text x="100" y="124" textAnchor="middle" className="donut-cap">
+            {caption}
+          </text>
+        )}
+      </svg>
+      {tipped && (
+        <div
+          className="donut-tip"
+          style={{ left: tipped.x, top: tipped.y }}
+          aria-hidden="true"
+        >
+          <i style={{ background: series[tipped.i].color }} />
+          <b>{series[tipped.i].name}</b>
+          <span>
+            {label(values[tipped.i], pct[tipped.i])} · {fmt(values[tipped.i])}{" "}
+            keywords
+          </span>
+        </div>
       )}
-    </svg>
+    </div>
   );
 }
 
@@ -322,11 +358,11 @@ export default function ShareCompare({
   const brandActive = usable(brandMode, "generic");
   const brandSeries = unavailable(brandActive)
     ? null
-    : seriesFor(brandActive, brandsShown);
+    : seriesFor(brandActive, brandsShown, brandList);
   const intentSeries = seriesFor("intent", []);
   const intentValues = tally(intentSeries, facts.keys());
   const placeActive = usable(placeMeasure, "intent");
-  const placeSeries = seriesFor(placeActive, brandsShown);
+  const placeSeries = seriesFor(placeActive, brandsShown, brandList);
 
   const rowTotal = regional.reduce((a, p) => a + p.keywords.length, 0);
   const placeShare = shares(regional.map((p) => p.keywords.length));
@@ -420,6 +456,9 @@ export default function ShareCompare({
                 Across all places. Counts keywords, never adds search volume.
                 {brandActive === "brands" &&
                   " A keyword that names two brands counts for both."}
+                {brandActive === "generic" &&
+                  brandSeries &&
+                  ` ${fmt([...facts.values()].filter((f) => f.brands.length).length)} keywords name a brand.`}
               </p>
             </div>
           </div>
@@ -564,11 +603,12 @@ export default function ShareCompare({
             {groups.map((g) => {
               const values = tally(placeSeries, g.keywords);
               const pct = shares(values);
-              // With two sides the first (branded, or your client) is the one to read; otherwise the leader.
+              // Your client is the side to read; otherwise the leader.
               const top =
-                placeActive === "generic" || placeActive === "client"
-                  ? 0
-                  : pct.indexOf(Math.max(...pct));
+                placeActive === "client" ? 0 : pct.indexOf(Math.max(...pct));
+              const total = values.reduce((a, b) => a + b, 0);
+              // Generic is the last slice; everything else names a brand.
+              const named = total - values[values.length - 1];
               return (
                 <figure key={g.name}>
                   <Donut
@@ -582,7 +622,9 @@ export default function ShareCompare({
                     <span>{g.note}</span>
                     {values.some(Boolean) && (
                       <span>
-                        {placeSeries[top].name} {label(values[top], pct[top])}
+                        {placeActive === "generic"
+                          ? `Names a brand ${label(named, shares([named, total - named])[0])}`
+                          : `${placeSeries[top].name} ${label(values[top], pct[top])}`}
                       </span>
                     )}
                   </figcaption>
