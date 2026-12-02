@@ -1,23 +1,39 @@
-/* Search Demand Monitor: same visual language as the "Demand Monitor" artifact
-   (warm paper, ink, one blue and one orange series, IBM Plex Mono labels). */
+/* TBM "Sunrise" look (tbm-design): warm paper, ink text, Sora headings.
+   Orange is spent only on the client brand; every other series uses the colours below. */
 .dash {
-  --page: #f9f9f7;
-  --surface: #fcfcfb;
-  --raised: #f2f1ec;
-  --ink: #0b0b0b;
-  --ink-2: #52514e;
-  --ink-3: #898781;
-  --rule: #e1e0d9;
-  --axis: #c3c2b7;
-  --ring: rgba(11, 11, 11, 0.1);
-  --s1: #2a78d6;
-  --s2: #eb6834;
-  --s1-soft: rgba(42, 120, 214, 0.14);
-  --s2-soft: rgba(235, 104, 52, 0.14);
-  --note: #6b4bb8;
-  --note-bg: rgba(107, 75, 184, 0.07);
+  --page: #faf8f4;
+  --surface: #ffffff;
+  --raised: #f4f0e9;
+  --ink: #191b1d;
+  --ink-2: #4a4843;
+  --ink-3: #6b6660;
+  --rule: #ebe5da;
+  --axis: #ddd6ca;
+  --ring: #ebe5da;
+  --s1: #3b5bdb;
+  --s2: #0f9d8a;
+  --s1-soft: rgba(59, 91, 219, 0.12);
+  --s2-soft: rgba(15, 157, 138, 0.12);
+  --note: #a63d06;
+  --note-bg: #fff4ec;
+  --accent-text: #a63d06;
+  --client: #e8590c;
+  --branded: #3b5bdb;
+  --generic: #c9c2b6;
+  --b1: #3b5bdb;
+  --b2: #0f9d8a;
+  --b3: #8b5cf6;
+  --b4: #c48a00;
+  --b5: #c2417f;
+  --i1: #3b5bdb;
+  --i2: #c48a00;
+  --i3: #17724a;
+  --i4: #8b5cf6;
+  --i5: #c60d60;
+  --shadow: 0 2px 8px rgba(25, 27, 29, 0.06);
   --font: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --display: "Sora", "Inter", sans-serif;
+  --mono: "Inter", system-ui, sans-serif;
   background: var(--page);
   color: var(--ink);
   font-family: var(--font);
@@ -26,8 +42,8 @@
   display: flex;
   flex-direction: column;
   gap: 20px;
+  gap: 16px;
   padding-bottom: 40px;
-  border-radius: 10px;
 }
 .dash *,
 .dash *::before,
@@ -39,7 +55,8 @@
 .dash .bar {
   background: var(--surface);
   border: 1px solid var(--rule);
-  border-radius: 8px;
+  border-radius: 20px;
+  box-shadow: var(--shadow);
 }
 .dash .bar-in {
   display: flex;
@@ -57,8 +74,8 @@
 }
 .dash .brand h2 {
   margin: 0;
-  font-family: var(--font);
-  font-size: 17px;
+  font-family: var(--display);
+  font-size: 22px;
   font-weight: 600;
   letter-spacing: -0.01em;
 }
@@ -93,7 +110,7 @@
   color: var(--ink);
   background: var(--surface);
   border: 1px solid var(--axis);
-  border-radius: 5px;
+  border-radius: 8px;
   padding: 7px 10px;
   min-height: 36px;
 }
@@ -111,12 +128,16 @@
   min-height: 36px;
   padding: 7px 12px;
   border: 1px solid var(--axis);
-  border-radius: 5px;
+  border-radius: 999px;
   background: var(--surface);
   color: var(--ink);
   font-family: var(--font);
   font-size: 13px;
   cursor: pointer;
+}
+.dash .toggle:hover,
+.dash .btn:hover {
+  background: var(--raised);
 }
 .dash .btn:disabled {
   opacity: 0.5;
@@ -141,10 +162,11 @@
 /* panels */
 .dash .panel {
   background: var(--surface);
-  border: 1px solid var(--ring);
-  border-radius: 8px;
-  padding: 18px 18px 16px;
+  border: 1px solid var(--rule);
+  border-radius: 20px;
+  padding: 20px;
   min-width: 0;
+  box-shadow: var(--shadow);
 }
 .dash .phead {
   display: flex;
@@ -157,10 +179,10 @@
 .dash .phead h2,
 .dash .phead h3 {
   margin: 0;
-  font-family: var(--font);
-  font-size: 14px;
+  font-family: var(--display);
+  font-size: 16px;
   font-weight: 600;
-  letter-spacing: -0.005em;
+  letter-spacing: -0.01em;
 }
 .dash .phead .meta {
   font-family: var(--mono);
@@ -201,14 +223,13 @@
 .dash .kpis {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(168px, 1fr));
-  gap: 1px;
-  background: var(--ring);
-  border: 1px solid var(--ring);
-  border-radius: 8px;
-  overflow: hidden;
+  gap: 16px;
 }
 .dash .kpi {
   background: var(--surface);
+  border: 1px solid var(--rule);
+  border-radius: 14px;
+  box-shadow: var(--shadow);
   padding: 14px 16px;
   display: flex;
   flex-direction: column;
@@ -223,7 +244,8 @@
   color: var(--ink-3);
 }
 .dash .kpi .v {
-  font-size: 25px;
+  font-family: var(--display);
+  font-size: 26px;
   font-weight: 600;
   letter-spacing: -0.02em;
   line-height: 1.1;
@@ -265,7 +287,7 @@
   font-weight: 600;
 }
 .dash .hl {
-  color: var(--s2);
+  color: var(--accent-text);
   font-weight: 600;
 }
 @media (max-width: 560px) {
@@ -711,7 +733,8 @@
   fill: rgba(31, 138, 76, 0.1);
 }
 .dash .brand .place {
-  color: var(--s2);
+  color: var(--ink-3);
+  font-weight: 500;
 }
 .dash #place-view {
   scroll-margin-top: 150px;
@@ -732,4 +755,305 @@
 .dash .chip.place {
   background: var(--s2-soft);
   border-color: var(--s2);
+}
+
+/* ---------- share comparison ---------- */
+.dash .kpi .v.client {
+  color: var(--accent-text);
+}
+.dash .share .phead {
+  align-items: flex-end;
+}
+.dash .share .phead .pdesc {
+  margin: 4px 0 0;
+}
+.dash .share .ctrls {
+  margin-top: 12px;
+  align-items: flex-end;
+}
+.dash .share .phead .ctrls {
+  margin-top: 0;
+}
+.dash .share .ctrls input {
+  font: 13px var(--font);
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--axis);
+  border-radius: 8px;
+  padding: 7px 10px;
+  min-height: 36px;
+  min-width: 220px;
+}
+.dash .two-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
+  gap: 16px;
+}
+.dash .share .donut-wrap {
+  margin-top: 16px;
+}
+.dash .share-legend small {
+  display: block;
+  font-size: 11px;
+  color: var(--ink-3);
+  line-height: 1.4;
+}
+.dash .seg {
+  display: inline-flex;
+  gap: 4px;
+  padding: 4px;
+  background: var(--raised);
+  border-radius: 999px;
+}
+.dash .seg button {
+  border: 0;
+  background: transparent;
+  border-radius: 999px;
+  font: 500 13px var(--font);
+  color: var(--ink-2);
+  padding: 6px 14px;
+  min-height: 32px;
+  cursor: pointer;
+}
+.dash .seg button[aria-selected="true"] {
+  background: var(--ink);
+  color: var(--page);
+}
+.dash .pies {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 12px;
+}
+.dash .pies figure {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 10px;
+  border: 1px solid var(--rule);
+  border-radius: 14px;
+  text-align: center;
+}
+.dash .pies figcaption {
+  display: flex;
+  flex-direction: column;
+  font-size: 13px;
+}
+.dash .pies figcaption span {
+  font-size: 11.5px;
+  color: var(--ink-3);
+}
+.dash .donut.small {
+  width: 120px;
+  height: 120px;
+}
+.dash .donut.small .donut-num {
+  font-size: 30px;
+}
+.dash .checks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  border: 0;
+  margin: 12px 0;
+  padding: 0;
+  max-height: 170px;
+  overflow-y: auto;
+}
+.dash .checks legend {
+  font-size: 12px;
+  color: var(--ink-3);
+  margin-bottom: 6px;
+}
+.dash .chk {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 34px;
+  padding: 5px 12px;
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  font-size: 13px;
+  cursor: pointer;
+}
+.dash .chk:hover {
+  background: var(--raised);
+}
+.dash .chk:has(input:checked) {
+  border-color: var(--ink-2);
+}
+.dash .chk:has(input:disabled) {
+  cursor: not-allowed;
+}
+.dash .chk input,
+.dash td input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--ink);
+}
+.dash .chk i,
+.dash .key i,
+.dash .share-legend i,
+.dash .fam {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  display: inline-block;
+  flex: none;
+}
+.dash .fam {
+  border-radius: 50%;
+  margin-right: 8px;
+}
+.dash .you {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--accent-text);
+  background: var(--note-bg);
+  border-radius: 999px;
+  padding: 1px 8px;
+}
+.dash .donut-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px;
+  align-items: center;
+  justify-content: center;
+}
+.dash .donut {
+  width: 200px;
+  height: 200px;
+  flex: none;
+}
+.dash .donut .slice {
+  stroke: var(--surface);
+  stroke-width: 2;
+  transition: opacity 0.15s;
+}
+.dash .donut:hover .slice {
+  opacity: 0.55;
+}
+.dash .donut .slice:hover {
+  opacity: 1;
+}
+.dash .donut-empty {
+  fill: none;
+  stroke: var(--raised);
+  stroke-width: 35;
+}
+.dash .donut-num {
+  font: 600 26px var(--display);
+  fill: var(--ink);
+}
+.dash .donut-cap {
+  font: 11px var(--font);
+  fill: var(--ink-3);
+}
+.dash .share-legend {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 180px;
+  flex: 1;
+}
+.dash .share-legend div {
+  display: grid;
+  grid-template-columns: 12px 1fr auto auto;
+  gap: 8px;
+  align-items: center;
+  font-size: 13px;
+  border-bottom: 1px solid var(--rule);
+  padding-bottom: 6px;
+}
+.dash .share-legend .mono {
+  color: var(--ink-3);
+  font-variant-numeric: tabular-nums;
+}
+.dash .share-legend b {
+  font-variant-numeric: tabular-nums;
+  min-width: 36px;
+  text-align: right;
+}
+.dash .key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  font-size: 12px;
+  color: var(--ink-2);
+  margin-bottom: 12px;
+}
+.dash .key span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.dash .stack {
+  display: flex;
+  gap: 2px;
+  height: 22px;
+  border-radius: 6px;
+  overflow: hidden;
+  width: 100%;
+  min-width: 140px;
+}
+.dash .stack i {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font: 600 11px var(--font);
+  font-style: normal;
+  color: #fff;
+  overflow: hidden;
+  min-width: 0;
+}
+.dash .stack-none,
+.dash .muted {
+  color: var(--ink-3);
+  font-size: 12px;
+}
+.dash .empty {
+  border: 1px dashed var(--axis);
+  border-radius: 12px;
+  padding: 24px 16px;
+  text-align: center;
+  color: var(--ink-3);
+  font-size: 13px;
+  margin: 8px 0 0;
+}
+.dash .quick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.dash .quick .btn {
+  min-height: 32px;
+  padding: 4px 12px;
+}
+.dash .meter {
+  display: inline-grid;
+  grid-template-columns: 90px auto;
+  gap: 8px;
+  align-items: center;
+  font-variant-numeric: tabular-nums;
+}
+.dash .meter > span {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--raised);
+  overflow: hidden;
+}
+.dash .meter i {
+  display: block;
+  height: 100%;
+  background: var(--ink-2);
+  border-radius: 3px;
+}
+.dash .split-col {
+  width: 34%;
+  min-width: 200px;
+}
+.dash .badge {
+  font-weight: 600;
 }
