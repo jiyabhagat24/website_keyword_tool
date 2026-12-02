@@ -1,16 +1,16 @@
 import { useMemo, useState } from "react";
 import { reportSafeCsv } from "../keyword-report";
 import {
-  brandTagger,
+  type brandTagger,
   CLUSTERS,
   clusterOf,
+  familyColor,
+  INTENT_FAMILIES,
   languageTag,
-  loadClientBrands,
   matchesTags,
   regionTag,
   SHEET_HEADER,
   sheetRow,
-  storeClientBrands,
   type KeywordRow,
   type TagFilter,
 } from "./clusters";
@@ -25,18 +25,17 @@ export default function ClusterPanel({
   place,
   rows,
   knownBrands,
+  client,
+  tag,
   spread,
 }: {
   place: string;
   rows: KeywordRow[];
   knownBrands: string[];
+  client: string;
+  tag: ReturnType<typeof brandTagger>;
   spread: ReturnType<typeof placeSpread>;
 }) {
-  const [client, setClient] = useState(loadClientBrands);
-  const tag = useMemo(
-    () => brandTagger(knownBrands, client),
-    [knownBrands, client],
-  );
   const [open, setOpen] = useState("");
   const [filter, setFilter] = useState<TagFilter>({
     brand: "",
@@ -133,19 +132,13 @@ export default function ClusterPanel({
           ? ` ${percent(noBrand, tagged.length)} of keywords name no brand.`
           : " No brand names are known yet, so brand tags are empty."}
       </p>
-      <div className="field">
-        <label htmlFor="client-brands">
-          Your client&apos;s brand names (separate spellings with commas)
-        </label>
-        <input
-          id="client-brands"
-          value={client}
-          placeholder="Philips, Philips India"
-          onChange={(e) => {
-            setClient(e.target.value);
-            storeClientBrands(e.target.value);
-          }}
-        />
+      <div className="key">
+        {INTENT_FAMILIES.map((family, i) => (
+          <span key={family.name}>
+            <i style={{ background: `var(--i${i + 1})` }} />
+            {family.name}
+          </span>
+        ))}
       </div>
       <div className="ctrls">
         <div className="field">
@@ -229,6 +222,10 @@ export default function ClusterPanel({
                       aria-expanded={open === name}
                       onClick={() => setOpen(open === name ? "" : name)}
                     >
+                      <i
+                        className="fam"
+                        style={{ background: familyColor(name) }}
+                      />
                       {name}
                     </button>
                   </td>
@@ -247,7 +244,12 @@ export default function ClusterPanel({
           <table>
             <thead>
               <tr>
-                <th>{open}: top 50 keywords</th>
+                <th>
+                  <span className="badge" style={{ color: familyColor(open) }}>
+                    {open}
+                  </span>{" "}
+                  top 50 keywords
+                </th>
                 <th>Searches</th>
                 <th>Competition</th>
                 <th>Tags</th>

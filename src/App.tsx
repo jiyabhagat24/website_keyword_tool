@@ -724,6 +724,7 @@ function Collection({
               </span>
               <Button
                 type="submit"
+                className="sun"
                 disabled={state === "running" || Boolean(watchTarget)}
               >
                 {state === "running" ? (
@@ -1053,6 +1054,7 @@ function Reports({
               <div className="sheet-report-actions">
                 <Button
                   type="button"
+                  className="sun"
                   onClick={() => buildSheet()}
                   disabled={busy || aiLoading.length > 0 || classifying}
                 >
@@ -1341,9 +1343,17 @@ export default function App() {
                   : "Make sense of your search data"}
               </span>
               <h1>
-                {workspace === "collection"
-                  ? "A clearer picture of demand."
-                  : "Find your next opportunity."}
+                {workspace === "collection" ? (
+                  <>
+                    A clearer picture of{" "}
+                    <span className="sun-text">demand</span>.
+                  </>
+                ) : (
+                  <>
+                    Find your next <span className="sun-text">opportunity</span>
+                    .
+                  </>
+                )}
               </h1>
               <p>
                 {workspace === "collection"

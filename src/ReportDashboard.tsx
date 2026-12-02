@@ -9,8 +9,10 @@ import {
   reportTrendMovers,
 } from "../keyword-report";
 import type { StrategicRead } from "./analysis-workflow";
-import { placeSpread, REGIONS, regionOf, type Region } from "./regions";
+import { placeSpread } from "./regions";
+import { brandTagger, loadClientBrands } from "./clusters";
 import ClusterPanel from "./ClusterPanel";
+import ShareCompare from "./ShareCompare";
 import "./dashboard.css";
 
 type Report = ReturnType<typeof reportBuild>;
@@ -531,35 +533,6 @@ export default function ReportDashboard({
     )
     .sort((a, b) => b.volume - a.volume);
 
-  const groups = useMemo(
-    () => ({
-      national: report.locations
-        .map((l, i) => ({ l, i }))
-        .filter(({ l }) => l.name.toLowerCase() === "india"),
-    }),
-    [report],
-  );
-
-  const [region, setRegion] = useState<Region | "">("");
-  const regionData = useMemo(() => {
-    const list = REGIONS.map((name) => {
-      const places = report.locations
-        .map((l, i) => ({ l, i }))
-        .filter(({ l }) => regionOf(l.name) === name);
-      const union = new Map<string, number>();
-      for (const { l } of places)
-        for (const r of l.keywords.values() as Iterable<Row>)
-          union.set(r.keyword, Math.max(union.get(r.keyword) ?? 0, r.volume));
-      const top = [...union.entries()].sort((a, b) => b[1] - a[1])[0];
-      return { name, places, keywords: union.size, top };
-    }).filter((r) => r.places.length > 0);
-    const other = report.locations
-      .map((l, i) => ({ l, i }))
-      .filter(({ l }) => l.name.toLowerCase() !== "india" && !regionOf(l.name));
-    return { list, other };
-  }, [report]);
-  const activeRegion = regionData.list.find((r) => r.name === region);
-
   const knownBrands = useMemo(
     () => [
       ...new Set([
@@ -573,16 +546,32 @@ export default function ReportDashboard({
     ],
     [report],
   );
-  const spread = useMemo(
+  const places = useMemo(
     () =>
-      placeSpread(
-        report.locations.map((l) => ({
-          name: l.name,
-          keywords: [...l.keywords.values()] as unknown as Row[],
-        })),
-      ),
+      report.locations.map((l) => ({
+        name: l.name,
+        keywords: [...l.keywords.values()] as unknown as Row[],
+      })),
     [report],
   );
+  const spread = useMemo(() => placeSpread(places), [places]);
+  const [client, setClient] = useState(loadClientBrands);
+  const tag = useMemo(
+    () => brandTagger(knownBrands, client),
+    [knownBrands, client],
+  );
+  const clientShare = useMemo(() => {
+    if (!client.trim()) return null;
+    let named = 0;
+    let ours = 0;
+    for (const row of rows) {
+      const { brands, side } = tag(row.keyword, row.brandName);
+      if (!brands) continue;
+      named++;
+      if (side.includes("Client")) ours++;
+    }
+    return named ? Math.round((100 * ours) / named) : null;
+  }, [rows, tag, client]);
   const lines: { tag: string; text: ReactNode }[] = [];
   if (sorted[0]) {
     const [a, b] = sorted;
@@ -756,8 +745,17 @@ export default function ReportDashboard({
     </th>
   );
 
-  const marketBars = report.locations
-    .filter((l) => !region || regionOf(l.name) === region)
+  function openPlace(i: number) {
+    onLocation(i);
+    setPage(0);
+    setOpenKeyword("");
+    setIntentFilter("");
+    setBrandFilter("");
+    document
+      .getElementById("place-view")
+      ?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+  const marketBars = [...report.locations]
     .sort((a, b) => b.keywords.size - a.keywords.size)
     .slice(0, 16)
     .map((l) => ({
@@ -778,7 +776,7 @@ export default function ReportDashboard({
         <div className="bar-in">
           <div className="brand">
             <h2 id="report-title" tabIndex={-1} ref={headingRef}>
-              Search Demand Monitor
+              Keyword report
               <span className="place"> · {loc.name}</span>
             </h2>
             <span className="sub">
@@ -803,6 +801,17 @@ export default function ReportDashboard({
           </span>
           <span className="d">
             {hasBrands ? "of keywords name a brand" : "no brand names set"}
+          </span>
+        </div>
+        <div className="kpi">
+          <span className="k">Your client&apos;s share</span>
+          <span className="v client">
+            {clientShare === null ? "—" : clientShare + "%"}
+          </span>
+          <span className="d">
+            {client.trim()
+              ? "of keywords that name a brand"
+              : "add your client's name below"}
           </span>
         </div>
         <div className="kpi">
@@ -832,125 +841,22 @@ export default function ReportDashboard({
         </div>
       </div>
 
-      {regionData.list.length > 0 && (
-        <div className="panel">
-          <div className="phead">
-            <h3>Regions</h3>
-            <span className="meta">pick a region to see every place in it</span>
-          </div>
-          {groups.national[0] && (
-            <button
-              type="button"
-              className="toggle"
-              onClick={() => {
-                onLocation(groups.national[0].i);
-                setPage(0);
-                setOpenKeyword("");
-                setIntentFilter("");
-                setBrandFilter("");
-                document
-                  .getElementById("place-view")
-                  ?.scrollIntoView({ behavior: "smooth", block: "start" });
-              }}
-            >
-              Open India overview
-            </button>
-          )}
-          <div className="regions" role="group" aria-label="Region">
-            {regionData.list.map((r) => (
-              <button
-                key={r.name}
-                type="button"
-                className={"region" + (region === r.name ? " on" : "")}
-                aria-pressed={region === r.name}
-                onClick={() => setRegion(region === r.name ? "" : r.name)}
-              >
-                <b>{r.name}</b>
-                <span>
-                  {r.places.length} {r.places.length === 1 ? "place" : "places"}
-                </span>
-                <span>{fmt(r.keywords)} distinct keywords</span>
-                {r.top && (
-                  <span>
-                    Top: {r.top[0]} ({fmt(r.top[1])})
-                  </span>
-                )}
-              </button>
-            ))}
-          </div>
-          {activeRegion && (
-            <div className="tablewrap">
-              <table>
-                <thead>
-                  <tr>
-                    <th>Place</th>
-                    <th>Keywords with demand</th>
-                    <th>Top keyword</th>
-                    <th>Top searches</th>
-                    <th>Branded %</th>
-                    <th />
-                  </tr>
-                </thead>
-                <tbody>
-                  {activeRegion.places.map(({ l, i }) => {
-                    const ks = [...l.keywords.values()] as unknown as Row[];
-                    const top = ks.reduce<Row | undefined>(
-                      (b, r) => (!b || r.volume > b.volume ? r : b),
-                      undefined,
-                    );
-                    const branded = ks.filter((r) => r.brand === "Branded");
-                    return (
-                      <tr
-                        key={l.name}
-                        className={i === locationIndex ? "cur" : ""}
-                      >
-                        <td>{l.name}</td>
-                        <td className="num">{fmt(ks.length)}</td>
-                        <td>{top?.keyword ?? ""}</td>
-                        <td className="num">{top ? fmt(top.volume) : ""}</td>
-                        <td className="num">
-                          {report.hasBrandLabels && ks.length
-                            ? fmt(
-                                Math.round((branded.length / ks.length) * 100),
-                              ) + "%"
-                            : ""}
-                        </td>
-                        <td>
-                          <button
-                            type="button"
-                            className="toggle"
-                            onClick={() => {
-                              onLocation(i);
-                              setPage(0);
-                              setOpenKeyword("");
-                              setIntentFilter("");
-                              setBrandFilter("");
-                              document
-                                .getElementById("place-view")
-                                ?.scrollIntoView({
-                                  behavior: "smooth",
-                                  block: "start",
-                                });
-                            }}
-                          >
-                            Open full data
-                          </button>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </div>
-      )}
+      <ShareCompare
+        places={places}
+        tag={tag}
+        client={client}
+        onClient={setClient}
+        onOpen={openPlace}
+        current={locationIndex}
+      />
 
       <ClusterPanel
         key={loc.name}
         place={loc.name}
         rows={rows}
         knownBrands={knownBrands}
+        client={client}
+        tag={tag}
         spread={spread}
       />
 
@@ -1097,9 +1003,7 @@ export default function ReportDashboard({
         <div className="panel">
           <div className="phead">
             <h3>Demand by market</h3>
-            <span className="meta">
-              top 16 places{region ? " in " + region : ""}, brand share marked
-            </span>
+            <span className="meta">top 16 places, brand share marked</span>
           </div>
           <p className="pdesc">
             Where the category is searching
